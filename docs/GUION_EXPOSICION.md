@@ -22,6 +22,8 @@ Antes de salir: `python scripts/ensayo_exposicion.py https://ypybm0azfg.execute-
 
 **Si voy atrasado:** recorta primero el paso 3 (Sílabos) y el 7 (Homologación) con **S**; después muestra solo el resumen del paso 6. Los pasos 2, 4, 5, 8, 9 y 10 no se recortan.
 
+**Si un profesor pide ver un módulo al azar:** abre su pantalla desde el menú de inicio y pulsa **Cargar ejemplo válido** (la primera vez tarda unos segundos en crear los datos). Después pulsa el botón principal de esa pantalla. Detalle por módulo en `docs/MODULO_EXPOSICION.md`.
+
 **Si sobra tiempo:** cambia a **Ruta completa** y muestra «Casos de error», «Clave incorrecta» y «Alcance limitado».
 
 ## Qué hacer si algo falla (plan B)

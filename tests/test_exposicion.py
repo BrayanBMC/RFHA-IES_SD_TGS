@@ -29,7 +29,7 @@ def test_la_pagina_y_sus_archivos_se_sirven_con_politica_de_seguridad(api):
     page = api.get("/exposicion")
     assert page.status_code == 200 and "Modo Exposición" in page.text
     assert "script-src 'self'" in page.headers["content-security-policy"]
-    for name in ("exposicion.js", "exposicion.css", "pasos.json"):
+    for name in ("exposicion.js", "exposicion.css", "pasos.json", "datos.js", "ejemplo.js"):
         assert api.get(f"/exposicion/static/{name}").status_code == 200
 
 
@@ -121,12 +121,10 @@ def test_endpoint_de_cobertura(api):
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node no está instalado")
 def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(api, tmp_path):
-    inicio = JS.index("(inicio)")
-    fin = JS.index("(fin)")
     script = (
-        'const S = {student: {id: "91234567890", doc: "8123456789", pwd: "Demo-abcde-2026", name: "Estudiante Demo ABCDE"}};\n'
-        + JS[inicio:fin].split("\n", 1)[1]
-        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), estudiante: estudiante()}));"
+        (STATIC_DIR / "datos.js").read_text(encoding="utf-8")
+        + '\nconst est = {id: "91234567890", doc: "8123456789", pwd: "Demo-abcde-2026", name: "Estudiante Demo ABCDE"};'
+        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), estudiante: estudianteDemo(est)}));"
     )
     file = tmp_path / "datos.js"
     file.write_text(script, encoding="utf-8")

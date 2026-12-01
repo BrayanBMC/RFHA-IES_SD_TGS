@@ -140,7 +140,7 @@ Se agregan pasos por historia. El despliegue de la app final se arma con un `tem
 | **Quién lo hace** | Quien despliega (el mismo comando de siempre); el compañero de AWS solo verifica. |
 | **Costo** | USD 0. No crea recursos nuevos: usa la misma función Lambda y las mismas tablas. |
 
-**Variables de entorno nuevas: ninguna.** El módulo usa `ADMIN_KEY` y `JWT_SECRET`, que la función `rfha-app` ya tiene.
+**Variables de entorno nuevas: ninguna obligatoria.** El módulo usa `ADMIN_KEY` y `JWT_SECRET`, que la función `rfha-app` ya tiene. Opcional: `EXPOSICION_CLAVE_ADMIN=0` (Lambda → `rfha-app` → Configuración → Variables de entorno) impide que los botones «Cargar ejemplo válido» de `/admin` y `/reportes` reciban la clave del administrador.
 
 1. Desplegar como siempre: `python scripts/deploy_aws.py app --profile rfha --region us-east-2`.
 2. Abrir `https://ypybm0azfg.execute-api.us-east-2.amazonaws.com/health` y comprobar que el `commit` es el de git.

@@ -23,6 +23,25 @@ Guía de demostración **dentro de la propia aplicación**: recorre el sistema p
 
 Botones inferiores: **Ensayar todo** (ejecuta la ruta seguida y muestra cuántos pasos salieron bien y cuánto tardó) y **Reiniciar demo** (empieza una corrida nueva con universidades y estudiante nuevos).
 
+## Botón «Cargar ejemplo válido» en cada módulo
+
+Si un profesor pide ver **cualquier** módulo, abre su pantalla y pulsa **Cargar ejemplo válido**: deja los campos listos con datos que funcionan y el módulo se puede usar con un clic más. La primera vez en una pestaña crea (llamadas reales) dos universidades `DEMO-…` aprobadas, un estudiante y dos catálogos de sílabos; después reutiliza esos datos.
+
+| Módulo | Qué carga el botón | Siguiente clic |
+|---|---|---|
+| `/registro-nodo` | NIT, nombre, dominio y correo válidos | «Solicitar registro» |
+| `/admin` | Clave del administrador, y registra una universidad pendiente; carga la lista | «Aprobar» en la fila |
+| `/panel-nodo` | API Key de la universidad origen y un estudiante nuevo en el JSON | «Sincronizar historiales» o estudiantes aleatorios |
+| `/portal-estudiante` | Cédula y clave del estudiante de ejemplo, inicia sesión y elige la universidad destino con los tres alcances | «Generar autorización» |
+| `/consulta` | API Key de la universidad destino, código del estudiante y un token vigente | «Consultar historial» |
+| `/homologacion` | Lo mismo, con el alcance de homologación | «Sugerir homologación» (Cálculo Diferencial sale como reconocimiento total) |
+| `/auditoria` | Credencial de la universidad destino; carga la bitácora (con consultas aceptadas y bloqueadas) | — |
+| `/reportes` | Clave del administrador y tipo «general» | «Generar y Descargar Reporte PDF» |
+
+- **Código:** `src/app/exposicion/static/ejemplo.js` (lógica por módulo) y `datos.js` (datos compartidos con el Modo Exposición). Cada página los carga al final.
+- **Clave del administrador:** `/admin` y `/reportes` la necesitan. El botón la pide a `GET /exposicion/api/ejemplo/clave-admin`. **Riesgo aceptado por el equipo:** la clave ya está publicada en `docs/CREDENCIALES_Y_GUIA_AWS.md` (proyecto universitario). Para apagarlo: variable de entorno `EXPOSICION_CLAVE_ADMIN=0` en la función; entonces el botón avisa y la clave se escribe a mano.
+- **Verificación:** `tests/test_ejemplos.py` comprueba que cada módulo tiene su botón, que los campos que rellena existen y que la clave no viaja en archivos estáticos. Además se probó cada módulo contra AWS con un navegador simulado (jsdom): se pulsa el botón y se llama a la API con lo que quedó en los campos.
+
 ## Qué hace por dentro
 
 - Cada corrida crea universidades llamadas `DEMO-<código>` y un estudiante de demostración con datos nuevos, para no chocar con nada ni repetir NIT.
@@ -32,7 +51,7 @@ Botones inferiores: **Ensayar todo** (ejecuta la ruta seguida y muestra cuántos
 
 ## Variables de entorno
 
-No agrega ninguna. Usa las que la aplicación ya tiene (`ADMIN_KEY`, `JWT_SECRET`, tablas). Con `ADMIN_KEY` vacía no se puede aprobar ningún nodo y el primer paso de preparación falla con un mensaje claro.
+Usa las que la aplicación ya tiene (`ADMIN_KEY`, `JWT_SECRET`, tablas). Opcional: `EXPOSICION_CLAVE_ADMIN=0` apaga la entrega de la clave al botón de ejemplo (por defecto está activa). Con `ADMIN_KEY` vacía no se puede aprobar ningún nodo y el primer paso de preparación falla con un mensaje claro.
 
 ## Datos que quedan
 

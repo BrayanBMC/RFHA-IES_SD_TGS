@@ -49,7 +49,7 @@
           <div class="field">
             <label for="records-json">Historiales (JSON)</label>
             <textarea id="records-json" rows="14" spellcheck="false" required aria-describedby="records-hint"></textarea>
-            <p class="hint" id="records-hint">Hasta 100 estudiantes por envío. Pulsa «Cargar ejemplo» para ver el formato.</p>
+            <p class="hint" id="records-hint">Hasta 100 estudiantes por envío. Pulsa «Cargar ejemplo válido» para ver el formato.</p>
           </div>
           <fieldset class="tools">
             <legend>Estudiantes aleatorios (para demostrar)</legend>
@@ -61,7 +61,7 @@
             <button type="button" class="btn primary" id="btn-random">Generar y sincronizar estudiantes aleatorios</button>
           </fieldset>
           <div class="btn-row">
-            <button type="button" class="btn" id="btn-example">Cargar ejemplo</button>
+            <button type="button" class="btn" id="btn-example">Cargar ejemplo válido</button>
             <button type="submit" class="btn primary" id="btn-sync">Sincronizar historiales</button>
           </div>
         </form>
@@ -110,5 +110,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/datos.js"></script>
+  <script src="/exposicion/static/ejemplo.js"></script>
 </body>
 </html>

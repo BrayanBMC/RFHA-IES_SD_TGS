@@ -80,7 +80,7 @@ $("#sync-form").addEventListener("submit", async (event) => {
   try {
     payload = JSON.parse($("#records-json").value);
   } catch {
-    setMessage("#sync-error", "El JSON no es válido. Revisa comas y comillas, o pulsa «Cargar ejemplo».");
+    setMessage("#sync-error", "El JSON no es válido. Revisa comas y comillas, o pulsa «Cargar ejemplo válido».");
     $("#records-json").focus();
     return;
   }

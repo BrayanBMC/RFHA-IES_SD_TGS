@@ -124,7 +124,7 @@ def test_dos_versiones_del_mismo_codigo_conviven(api, active_node):
         {"units": []},
     ],
 )
-def test_sillabo_inconsistente_devuelve_422_y_no_guarda(api, active_node, change):
+def test_silabo_inconsistente_devuelve_422_y_no_guarda(api, active_node, change):
     _, key = active_node
     assert publish(api, key, syllabus("X-1", "Materia X", CALC, **change)).status_code == 422
     assert api.get("/api/v1/node/syllabus", headers={"X-Node-API-Key": key}).json()["count"] == 0
@@ -136,7 +136,7 @@ def test_el_catalogo_propio_no_mezcla_universidades(api, world):
     assert origin["count"] == 5 and dest["count"] == 2
 
 
-def test_un_sillabo_publico_se_lee_sin_credenciales(api, world):
+def test_un_silabo_publico_se_lee_sin_credenciales(api, world):
     origin_id = world["origin"][0]
     latest = api.get(f"/api/v1/syllabus/{origin_id}/A-OLD").json()
     assert latest["version"] == 2 and "syllabus_key" not in latest
@@ -182,13 +182,13 @@ def test_alcance_invalido_devuelve_422(api, world):
     assert api.post("/api/v1/student/auth-token", json=body).status_code == 422
 
 
-def test_sillabos_sin_el_alcance_devuelve_403(api, world):
+def test_silabos_sin_el_alcance_devuelve_403(api, world):
     token = token_for(api, world["dest"][0])["student_auth_token"]
     response = api.get(f"/api/v1/federated/syllabus/{STUDENT_ID}", headers={"X-Node-API-Key": world["dest"][1], "X-Student-Consent-Token": token})
     assert response.status_code == 403 and "alcance" in response.json()["detail"]
 
 
-def test_sillabos_con_alcance_devuelve_la_version_cursada(api, world):
+def test_silabos_con_alcance_devuelve_la_version_cursada(api, world):
     token = token_for(api, world["dest"][0], ["syllabus"])["student_auth_token"]
     response = api.get(f"/api/v1/federated/syllabus/{STUDENT_ID}", headers={"X-Node-API-Key": world["dest"][1], "X-Student-Consent-Token": token})
     assert response.status_code == 200
@@ -199,7 +199,7 @@ def test_sillabos_con_alcance_devuelve_la_version_cursada(api, world):
     assert "A-CUR" not in codes  # solo materias aprobadas
 
 
-def test_consultar_sillabos_exige_las_mismas_garantias_que_el_historial(api, world):
+def test_consultar_silabos_exige_las_mismas_garantias_que_el_historial(api, world):
     dest_id, dest_key = world["dest"]
     issued = token_for(api, dest_id, ["syllabus"])
     url = f"/api/v1/federated/syllabus/{STUDENT_ID}"
@@ -211,7 +211,7 @@ def test_consultar_sillabos_exige_las_mismas_garantias_que_el_historial(api, wor
     assert api.get(url, headers=headers).status_code == 403  # revocado
 
 
-def test_un_token_para_otra_universidad_no_abre_los_sillabos(api, world):
+def test_un_token_para_otra_universidad_no_abre_los_silabos(api, world):
     origin_id, origin_key = world["origin"]
     token = token_for(api, world["dest"][0], ["syllabus"])["student_auth_token"]
     response = api.get(f"/api/v1/federated/syllabus/{STUDENT_ID}", headers={"X-Node-API-Key": origin_key, "X-Student-Consent-Token": token})
@@ -275,7 +275,7 @@ def test_materia_demasiado_antigua_no_se_sugiere(api, world):
     assert old["decision"] == "NO_SUGERIDA" and any("años" in r for r in old["reasons"])
 
 
-def test_materia_sin_sillabo_no_se_puede_comparar(api, world):
+def test_materia_sin_silabo_no_se_puede_comparar(api, world):
     token = token_for(api, world["dest"][0], ["homologacion"])["student_auth_token"]
     assert by_code(hom(api, world["dest"][1], token))["A-NOSYL"]["decision"] == "SIN_SYLLABUS"
 

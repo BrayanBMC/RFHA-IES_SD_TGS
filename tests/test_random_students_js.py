@@ -61,7 +61,7 @@ def test_cada_ejecucion_genera_estudiantes_nuevos_y_distintos(tmp_path, catalog_
     assert {s["full_name"] for s in first} != {s["full_name"] for s in second}
 
 
-def test_hay_variedad_de_programas_semestres_y_sillabos(tmp_path, catalog_summary):
+def test_hay_variedad_de_programas_semestres_y_silabos(tmp_path, catalog_summary):
     students = run_generator(tmp_path, catalog_summary, 200)  # muestra grande: el generador es aleatorio
     assert len({s["program"] for s in students}) == 2  # los 2 programas de la universidad
     semesters = {len({c["semester"] for c in s["courses"]}) for s in students}

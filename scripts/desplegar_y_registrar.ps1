@@ -6,7 +6,7 @@ $url = "https://ypybm0azfg.execute-api.us-east-2.amazonaws.com"
 $log = "$env:TEMP\rfha_desplegar.txt"
 
 git add -A *> $log
-git commit -m "docs(distribuido): auditoria, defensa y demo distribuida; prueba de humo de sillabos" *>> $log
+git commit -m "docs(distribuido): auditoria, defensa y demo distribuida; prueba de humo de silabos" *>> $log
 git push origin mejora/syllabus *>> $log
 $commit = (git rev-parse --short HEAD)
 

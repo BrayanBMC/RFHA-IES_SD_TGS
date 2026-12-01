@@ -14,10 +14,22 @@ from src.app.security import hash_password, record_signature, require_node
 router = APIRouter(prefix="/api/v1/node", tags=["Nodo IES"])
 
 
-def _course_status(grade: float | None) -> str:
+def _course_status(grade: float | None, withdrawn: bool = False) -> str:
+    if withdrawn:
+        return "RETIRADA"
     if grade is None:
         return "EN_CURSO"
     return "APROBADA" if grade >= 3.0 else "REPROBADA"
+
+
+def _stored_course(course) -> dict:
+    """Los campos nuevos (syllabus_version, withdrawn) solo se guardan si traen valor: los historiales viejos no cambian."""
+    data = course.model_dump()
+    if data["syllabus_version"] is None:
+        del data["syllabus_version"]
+    if not data["withdrawn"]:
+        del data["withdrawn"]
+    return {**data, "status": _course_status(course.grade, course.withdrawn)}
 
 
 @router.post("/sync-records", response_model=SyncResponse)
@@ -44,9 +56,7 @@ def sync_records(
             "full_name": student.full_name,
             "program": student.program,
             "academic_status": student.academic_status,
-            "courses": [
-                {**c.model_dump(), "status": _course_status(c.grade)} for c in student.courses
-            ],
+            "courses": [_stored_course(c) for c in student.courses],
         }
         item_to_save = {
             "record_key": record_key(node["node_id"], student.student_id),

@@ -73,7 +73,10 @@ $("#token-form").addEventListener("submit", async (event) => {
   if (!target) return;
   const button = $("#btn-token");
   setBusy(button, true, "Generando…", "Generar autorización");
-  const result = await api("POST", "/api/v1/student/auth-token", { body: { ...credentials, target_node_id: target } });
+  const scopes = ["historial"];
+  if ($("#scope-syllabus").checked) scopes.push("syllabus");
+  if ($("#scope-homologacion").checked) scopes.push("homologacion");
+  const result = await api("POST", "/api/v1/student/auth-token", { body: { ...credentials, target_node_id: target, scopes } });
   setBusy(button, false, "", "Generar autorización");
   if (result.status === 201) {
     lastToken = result.data.student_auth_token;

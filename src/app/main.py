@@ -5,7 +5,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from mangum import Mangum
 
+from src.app import config
 from src.app.routers import admin, audit, federated, nodes, students, sync
+from src.app.routers import syllabus as syllabus_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 PAGE_HEADERS = {
@@ -27,6 +29,7 @@ PAGES = {
     "/consulta": "consulta.html",  # HU-06, HU-07 y HU-08
     "/auditoria": "auditoria.html",  # HU-09
     "/reportes": "reportes.html",   # HU-Admin-Reports
+    "/homologacion": "homologacion.html",  # HU-13 y HU-14
 }
 
 app = FastAPI(
@@ -39,9 +42,16 @@ app.include_router(sync.router)
 app.include_router(students.router)
 app.include_router(federated.router)
 app.include_router(audit.router)
+app.include_router(syllabus_router.router)
 
 # Interfaz web (HTML/CSS/JS estáticos, sin build).
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/health", tags=["Estado"])
+async def health() -> dict:
+    """Estado del servicio y commit desplegado (para comprobar que git y AWS están sincronizados)."""
+    return {"status": "ok", "commit": config.APP_COMMIT}
 
 
 def _page(filename: str):

@@ -120,7 +120,7 @@ class DynamoNodeRepository:
 
     def update_node(self, node_id: str, fields: dict) -> dict:
         names = {f"#{k}": k for k in fields}
-        values = {f":{k}": v for k, v in fields.items()}
+        values = {f":{k}": v for k, v in _to_dynamo(fields).items()}  # DynamoDB no acepta float
         expression = "SET " + ", ".join(f"#{k} = :{k}" for k in fields)
         response = self._table.update_item(
             Key={"node_id": node_id},
@@ -349,3 +349,64 @@ def get_audit_repository() -> AuditRepository:
     if config.REPOSITORY_BACKEND == "dynamodb":
         return DynamoAuditRepository(config.AUDIT_TABLE)
     return InMemoryAuditRepository()
+
+
+# ---------------------------------------------------------------- syllabus (HU-11 a HU-14)
+
+
+def syllabus_key(node_id: str, code: str, version: int) -> str:
+    return f"{node_id}#{code}#{int(version):03d}"
+
+
+class SyllabusRepository(Protocol):
+    def upsert(self, item: dict) -> bool: ...
+
+    def get(self, node_id: str, code: str, version: int) -> dict | None: ...
+
+    def list_by_node(self, node_id: str) -> list[dict]: ...
+
+
+class InMemorySyllabusRepository:
+    def __init__(self) -> None:
+        self._items: dict[str, dict] = {}
+
+    def upsert(self, item: dict) -> bool:
+        """Devuelve True si el sílabo era nuevo."""
+        existed = item["syllabus_key"] in self._items
+        self._items[item["syllabus_key"]] = item
+        return not existed
+
+    def get(self, node_id: str, code: str, version: int) -> dict | None:
+        return self._items.get(syllabus_key(node_id, code, version))
+
+    def list_by_node(self, node_id: str) -> list[dict]:
+        return sorted((i for i in self._items.values() if i["node_id"] == node_id), key=lambda i: i["syllabus_key"])
+
+
+class DynamoSyllabusRepository:
+    """Tabla SyllabusTable con clave `syllabus_key` = `<node_id>#<código>#<versión>`. Cada IES publica solo el suyo."""
+
+    def __init__(self, table_name: str) -> None:
+        self._table = _dynamo_table(table_name)
+
+    def upsert(self, item: dict) -> bool:
+        previous = self._table.get_item(Key={"syllabus_key": item["syllabus_key"]}).get("Item")
+        self._table.put_item(Item=_to_dynamo(item))
+        return previous is None
+
+    def get(self, node_id: str, code: str, version: int) -> dict | None:
+        return self._table.get_item(Key={"syllabus_key": syllabus_key(node_id, code, version)}).get("Item")
+
+    def list_by_node(self, node_id: str) -> list[dict]:
+        from boto3.dynamodb.conditions import Attr
+
+        return sorted(
+            _scan_all(self._table, FilterExpression=Attr("node_id").eq(node_id)), key=lambda i: i["syllabus_key"]
+        )
+
+
+@lru_cache(maxsize=1)
+def get_syllabus_repository() -> SyllabusRepository:
+    if config.REPOSITORY_BACKEND == "dynamodb":
+        return DynamoSyllabusRepository(config.SYLLABUS_TABLE)
+    return InMemorySyllabusRepository()

@@ -23,6 +23,8 @@ RECORDS_TABLE = os.getenv("RECORDS_TABLE", "RecordsTable")
 REPLICAS_TABLE = os.getenv("REPLICAS_TABLE", "ReplicasTable")
 TOKENS_TABLE = os.getenv("TOKENS_TABLE", "TokensTable")
 AUDIT_TABLE = os.getenv("AUDIT_TABLE", "AuditLogsTable")
+SYLLABUS_TABLE = os.getenv("SYLLABUS_TABLE", "SyllabusTable")
+APP_COMMIT = os.getenv("APP_COMMIT", "local")  # lo pone el despliegue: así /health dice qué código corre
 
 # Simular caída de un nodo para pruebas de failover (HU-08). Formato: node_id (ej. IES-1111AAAA)
 SIMULATE_NODE_DOWN = os.getenv("SIMULATE_NODE_DOWN", "")

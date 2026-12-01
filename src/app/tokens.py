@@ -22,7 +22,17 @@ class TokenError(Exception):
         self.reason = reason
 
 
-def issue_token(student: dict, target_node_id: str, tokens: TokenRepository, now: int | None = None) -> dict:
+DEFAULT_SCOPES = ["historial"]
+
+
+def token_scopes(claims: dict) -> list[str]:
+    """Alcance del permiso. Los tokens sin claim `scp` (anteriores a HU-13) solo cubren el historial."""
+    return claims.get("scp", DEFAULT_SCOPES)
+
+
+def issue_token(
+    student: dict, target_node_id: str, tokens: TokenRepository, now: int | None = None, scopes: list[str] | None = None
+) -> dict:
     """Crea el JWT y deja el registro en TokensTable (para listarlo y revocarlo)."""
     issued = int(now if now is not None else time.time())
     expires = issued + config.TOKEN_TTL_SECONDS
@@ -36,6 +46,8 @@ def issue_token(student: dict, target_node_id: str, tokens: TokenRepository, now
         "iat": issued,
         "exp": expires,
     }
+    if scopes and sorted(scopes) != DEFAULT_SCOPES:
+        claims["scp"] = sorted(set(scopes) | {"historial"})  # historial siempre va incluido
     token = jwt.encode(claims, config.JWT_SECRET, algorithm=ALGORITHM)
     tokens.put(
         {

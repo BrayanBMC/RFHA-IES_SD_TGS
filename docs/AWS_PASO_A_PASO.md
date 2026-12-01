@@ -110,3 +110,22 @@ Se agregan pasos por historia. El despliegue de la app final se arma con un `tem
 ### Interfaz web (frontend)
 - **Nada nuevo en AWS.** La interfaz (HTML, CSS y JS) se sirve desde la misma Lambda y el mismo API Gateway; no se crean S3 ni CloudFront ni costos adicionales. En la demo, la página queda en la URL raíz (`ApiUrl`).
 - Parámetro opcional `DemoMode` (`0` por defecto): con `1` la interfaz muestra los botones que generan tokens de prueba. Para la exposición se despliega con `1` y se borra todo al terminar (`sam delete`); si la demo va a quedar publicada, usa `0`. Ver `docs/DEMO.md`, sección 4.3. La guía detallada paso a paso de AWS está en `docs/DEMO.md`, sección 4.
+
+
+---
+
+## Anexo (fase de mejoras): sílabos y datos de prueba
+
+| | |
+|---|---|
+| **Objetivo** | Desplegar los sílabos (tabla nueva `SyllabusTable`) y cargar los datos de prueba. |
+| **Quién** | Quien tenga la sesión de AWS iniciada (`aws login --profile rfha --region us-east-2`). |
+| **Dónde** | Terminal de VS Code, en la carpeta del proyecto. |
+| **Costo** | USD 0: una tabla DynamoDB bajo demanda más en el mismo stack. |
+
+1. Iniciar sesión si venció: `aws login --profile rfha --region us-east-2`.
+2. Desplegar: `.\.venv\Scripts\python.exe scripts\deploy_aws.py app --profile rfha --region us-east-2`. Crea la tabla `SyllabusTable` y pasa el commit actual a `GET /health`. No reemplaza ni borra las tablas existentes.
+3. Comprobar: abrir `https://ypybm0azfg.execute-api.us-east-2.amazonaws.com/health`. Debe mostrar el commit que acabas de desplegar.
+4. Cargar los datos: `.\.venv\Scripts\python.exe scripts\seed_syllabus.py --target aws`. Resultado esperado: «sílabos nuevos» por universidad y «Siembra terminada». Se puede repetir sin duplicar.
+5. Si falla con `403`: las API Keys de las 4 universidades de ejemplo no están en AWS; ejecutar antes `scripts\seed_sample_data.py --profile rfha --region us-east-2`.
+6. Deshacer: no hay borrado automático de los datos; `deploy_aws.py app --delete` borra el stack completo y todas sus tablas (destructivo, pedir confirmación antes).

@@ -39,7 +39,11 @@ Todo es **sintético** (`synthetic: true`). Los nombres de universidades son los
 | PUJ | 60 % | 35 % | 0 | 3,0 | 5 años |
 | UA | 70 % | 45 % | 1 | 3,5 | 6 años |
 
-## 3. Estudiantes (13)
+## 3. Estudiantes (13 fijos y los aleatorios de un clic)
+
+**Estudiantes nuevos al azar:** en `/panel-nodo`, con la API Key de una universidad que tenga sílabos publicados, el botón **«Generar y sincronizar estudiantes aleatorios»** crea de 1 a 10 estudiantes **nuevos en cada clic**: nombre, documento, código y clave al azar, un programa de esa universidad, entre 1 y 8 semestres cursados, las materias de esos semestres con la **versión del sílabo vigente el año en que se cursaron**, notas entre 3,0 y 4,9, algunas reprobadas o retiradas y, si siguen activos, el semestre siguiente en curso. La tabla de resultado muestra el documento y la clave para entrar al portal. Un estudiante graduado cursó todos los semestres del programa.
+
+**Los 13 estudiantes fijos (sembrados):**
 
 La clave de todos sigue el patrón `Clave-<Nombre>-2026`. Entran en `/portal-estudiante` con su documento.
 

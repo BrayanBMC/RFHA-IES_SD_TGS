@@ -7,6 +7,8 @@ RFHA-IES hoy es un **middleware serverless multi-institución con datos particio
 
 ## 2. Evaluación por propiedad
 
+> Los «Hallazgos» describen el estado **antes** de los arreglos del 1 de diciembre de 2026; los puntos 4, 7 y 10 ya se mejoraron (sección 4).
+
 | # | Propiedad | Estado | Evidencia | Hallazgo | Arreglo simple |
 |---|---|---|---|---|---|
 | 1 | **Nodos autónomos** (cada IES con su almacenamiento y punto de entrada) | **Parcial** | `template.yaml`: una función, una HTTP API, tablas compartidas | Todas las universidades pasan por la misma Lambda y las mismas tablas, separadas por `node_id` en la clave. La autonomía es lógica (API Key y propiedad por nodo). | Un segundo stack `rfha-node-b` con su propia Lambda y tabla, y el middleware que lo consulta por HTTP. |

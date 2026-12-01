@@ -52,8 +52,19 @@ DUMMY_HASH = hash_password(secrets.token_hex(8))
 
 # ---- Firma del historial (HU-03, B6): SHA-256 del JSON canónico ----
 
+def _canonical_numbers(value):
+    """DynamoDB guarda 4.0 como 4. Para que la firma sobreviva al viaje, los decimales enteros se firman como enteros."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {k: _canonical_numbers(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_canonical_numbers(v) for v in value]
+    return value
+
+
 def record_signature(record: dict) -> str:
-    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    canonical = json.dumps(_canonical_numbers(record), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 

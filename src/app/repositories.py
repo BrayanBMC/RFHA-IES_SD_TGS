@@ -5,6 +5,7 @@
 - TokensTable  (HU-04, HU-05): tokens emitidos al estudiante; `revoked` = lista negra.
 """
 import json
+import threading
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -237,10 +238,21 @@ class TokenRepository(Protocol):
 
     def revoke(self, jti: str) -> None: ...
 
+    def count_attempt(self, key: str, ttl: int) -> int: ...
+
 
 class InMemoryTokenRepository:
     def __init__(self) -> None:
         self._items: dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    def count_attempt(self, key: str, ttl: int) -> int:
+        """Suma 1 al contador de intentos de forma atómica y devuelve el nuevo valor."""
+        with self._lock:
+            item = self._items.setdefault(key, {"jti": key, "failures": 0, "locked_until": 0})
+            item["failures"] = int(item["failures"]) + 1
+            item["ttl"] = ttl
+            return item["failures"]
 
     def put(self, item: dict) -> None:
         self._items[item["jti"]] = item
@@ -249,7 +261,8 @@ class InMemoryTokenRepository:
         return self._items.get(jti)
 
     def list_by_document(self, document_number: str) -> list[dict]:
-        found = [i for i in self._items.values() if i["document_number"] == document_number]
+        # los registros LOCK#<cédula> (contador de intentos) no son tokens y no tienen cédula propia
+        found = [i for i in self._items.values() if i.get("document_number") == document_number]
         return sorted(found, key=lambda i: i["issued_at"], reverse=True)
 
     def revoke(self, jti: str) -> None:
@@ -267,6 +280,17 @@ class DynamoTokenRepository:
 
     def get(self, jti: str) -> dict | None:
         return self._table.get_item(Key={"jti": jti}).get("Item")
+
+    def count_attempt(self, key: str, ttl: int) -> int:
+        """UpdateItem con ADD: DynamoDB suma de forma atómica aunque lleguen peticiones simultáneas."""
+        response = self._table.update_item(
+            Key={"jti": key},
+            UpdateExpression="ADD failures :one SET #ttl = :ttl, locked_until = if_not_exists(locked_until, :zero)",
+            ExpressionAttributeNames={"#ttl": "ttl"},  # «ttl» es palabra reservada de DynamoDB
+            ExpressionAttributeValues={":one": 1, ":ttl": ttl, ":zero": 0},
+            ReturnValues="UPDATED_NEW",
+        )
+        return int(response["Attributes"]["failures"])
 
     def list_by_document(self, document_number: str) -> list[dict]:
         from boto3.dynamodb.conditions import Attr

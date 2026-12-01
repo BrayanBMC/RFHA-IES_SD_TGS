@@ -39,6 +39,10 @@ LOCK_SECONDS = 15 * 60
 LOCK_PREFIX = "LOCK#"  # el contador vive en TokensTable (clave "LOCK#<cédula>"): sin tablas nuevas
 
 
+def _cleared(key: str, now: int) -> dict:
+    return {"jti": key, "failures": 0, "locked_until": 0, "ttl": now + LOCK_SECONDS}
+
+
 def authenticate_student(credentials: StudentCredentials, records: RecordRepository, tokens: TokenRepository) -> dict:
     """Cédula + clave sembrada por el nodo (B1), con un máximo de 5 intentos fallidos por cédula.
 
@@ -51,25 +55,27 @@ def authenticate_student(credentials: StudentCredentials, records: RecordReposit
     if int(state.get("locked_until", 0)) > now:
         minutes = (int(state["locked_until"]) - now + 59) // 60
         raise HTTPException(status_code=429, detail=f"Demasiados intentos fallidos. Espera {minutes} min e inténtalo de nuevo.")
-    failures = int(state.get("failures", 0)) if int(state.get("ttl", 0)) > now else 0
+    if state and int(state.get("ttl", 0)) <= now:
+        tokens.put(_cleared(key, now))  # la ventana de 15 minutos venció: se empieza de cero
+
+    # El intento se cuenta ANTES de revisar la clave y de forma atómica: con peticiones en paralelo nunca se
+    # revisan más de 5 claves por ventana (contar después permitiría una ráfaga de adivinanzas simultáneas).
+    attempts = tokens.count_attempt(key, now + LOCK_SECONDS)
+    if attempts > MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Demasiados intentos fallidos. La cédula queda bloqueada 15 minutos.")
 
     found = records.find_by_document(credentials.document_number)
     for record in found:
         if verify_password(credentials.password, record.get("password_hash")):
-            if failures:
-                tokens.put({"jti": key, "failures": 0, "locked_until": 0, "ttl": now + LOCK_SECONDS})
+            tokens.put(_cleared(key, now))
             return record
     if not found:
         verify_password(credentials.password, None)  # mismo costo de cálculo que una cédula existente
 
-    failures += 1
-    locked = failures >= MAX_ATTEMPTS
-    tokens.put(
-        {"jti": key, "failures": failures, "locked_until": now + LOCK_SECONDS if locked else 0, "ttl": now + LOCK_SECONDS}
-    )
-    if locked:
+    if attempts == MAX_ATTEMPTS:
+        tokens.put({"jti": key, "failures": attempts, "locked_until": now + LOCK_SECONDS, "ttl": now + LOCK_SECONDS})
         raise HTTPException(status_code=429, detail="Demasiados intentos fallidos. La cédula queda bloqueada 15 minutos.")
-    left = MAX_ATTEMPTS - failures
+    left = MAX_ATTEMPTS - attempts
     raise HTTPException(
         status_code=401, detail=f"Cédula o clave incorrecta. Te quedan {left} intento{'s' if left != 1 else ''}."
     )

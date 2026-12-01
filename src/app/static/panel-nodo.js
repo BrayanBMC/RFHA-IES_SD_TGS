@@ -1,5 +1,5 @@
 // RFHA-IES · panel del nodo: carga de historiales (HU-03).
-import { $, announce, api, errorText, setBusy, setMessage } from "/static/common.js";
+import { $, announce, api, el, errorText, setBusy, setMessage } from "/static/common.js";
 
 // ---- Generador de datos de ejemplo aleatorios (nuevo en cada ejecución) ----
 const FIRST_NAMES = ["Brayan","Laura","Sebastián","Valentina","Andrés","Camila","Diego","Mariana","Felipe","Daniela","Julián","Sofía","Miguel","Isabella","Carlos","Natalia","Samuel","Paula","Esteban","Sara"];
@@ -103,5 +103,121 @@ $("#sync-form").addEventListener("submit", async (event) => {
     const message = result.status === 403 ? "API Key incorrecta o nodo no activo." : errorText(result, "No se pudo sincronizar.");
     setMessage("#sync-error", message);
     announce("La sincronización falló.");
+  }
+});
+
+// ---- Estudiantes aleatorios a partir del catálogo de sílabos de la universidad (un clic, siempre nuevos) ----
+
+// Agrupa el catálogo por programa y, dentro de cada uno, por código de asignatura (con todas sus versiones).
+function groupByProgram(syllabi) {
+  const programs = new Map();
+  syllabi.forEach((item) => {
+    if (!programs.has(item.program)) programs.set(item.program, new Map());
+    const byCode = programs.get(item.program);
+    if (!byCode.has(item.code)) byCode.set(item.code, []);
+    byCode.get(item.code).push(item);
+  });
+  return programs;
+}
+
+// La versión del sílabo que regía el año en que se cursó la materia.
+function versionForYear(versions, year) {
+  const inForce = versions.find((v) => v.valid_from <= year && (v.valid_until === null || year <= v.valid_until));
+  return inForce || versions.reduce((a, b) => (b.version > a.version ? b : a));
+}
+
+function randomStudent(programName, byCode, usedCodes) {
+  const entries = [...byCode.values()].map((versions) => versions.reduce((a, b) => (b.version > a.version ? b : a)));
+  const maxSemester = Math.max(...entries.map((e) => e.semester));
+  const done = _rndInt(1, maxSemester);
+  const status = done === maxSemester && Math.random() < 0.7 ? "GRADUADO" : Math.random() < 0.1 ? "RETIRADO" : "ACTIVO";
+  const lastSemester = status === "ACTIVO" && done < maxSemester ? done + 1 : done; // el siguiente semestre queda en curso
+  const startYear = _rndInt(2019, 2026 - Math.floor((lastSemester - 1) / 2)); // ningún periodo posterior a 2026
+
+  const courses = [];
+  entries.filter((e) => e.semester <= lastSemester).forEach((entry) => {
+    const index = entry.semester - 1;
+    const year = startYear + Math.floor(index / 2);
+    const syllabus = versionForYear(byCode.get(entry.code), year);
+    const course = {
+      code: entry.code, name: syllabus.name, credits: syllabus.credits, grade: null,
+      semester: `${year}-${1 + (index % 2)}`, syllabus_version: syllabus.version,
+    };
+    if (entry.semester <= done) {
+      const roll = Math.random();
+      if (roll < 0.08) course.grade = _rndFloat(2.0, 2.9); // reprobada
+      else if (roll < 0.12) course.withdrawn = true; // retirada
+      else course.grade = _rndFloat(3.0, 4.9);
+    }
+    courses.push(course);
+  });
+
+  let studentId;
+  do { studentId = `${startYear}${_rndId(7)}`; } while (usedCodes.has(studentId));
+  usedCodes.add(studentId);
+  const document = `10${_rndId(8)}`;
+  return {
+    student_id: studentId, document_number: document,
+    full_name: `${_rnd(FIRST_NAMES)} ${_rnd(LAST_NAMES)} ${_rnd(LAST_NAMES)}`,
+    program: programName, academic_status: status,
+    password: `Demo-${document.slice(-4)}-${_rndInt(10, 99)}`, courses,
+    _done: Math.min(done, maxSemester),
+  };
+}
+
+function showRandomResult(students, syncData) {
+  const rows = $("#random-rows");
+  rows.replaceChildren();
+  students.forEach((s) => rows.append(el("tr", {},
+    el("td", {}, s.full_name), el("td", {}, s.program), el("td", {}, `${s._done} (${s.academic_status})`),
+    el("td", { class: "num" }, String(s.courses.length)), el("td", {}, el("code", {}, s.document_number)),
+    el("td", {}, el("code", {}, s.password)), el("td", {}, el("code", {}, s.student_id)),
+  )));
+  $("#random-summary").textContent = `Se crearon ${syncData.created} estudiantes nuevos en ${syncData.node_id} con materias y notas al azar.`;
+  $("#random-result").hidden = false;
+  $("#random-result-title").setAttribute("tabindex", "-1");
+  $("#random-result-title").focus();
+}
+
+$("#btn-random").addEventListener("click", async () => {
+  setMessage("#sync-error", "");
+  $("#random-result").hidden = true;
+  const apiKey = $("#api-key").value.trim();
+  if (!apiKey) {
+    setMessage("#sync-error", "Escribe la API Key del nodo.");
+    $("#api-key").focus();
+    return;
+  }
+  const count = Math.min(10, Math.max(1, Number.parseInt($("#random-count").value, 10) || 1));
+  const button = $("#btn-random");
+  const label = "Generar y sincronizar estudiantes aleatorios";
+  setBusy(button, true, "Generando…", label);
+
+  const catalog = await api("GET", "/api/v1/node/syllabus", { headers: { "X-Node-API-Key": apiKey } });
+  if (catalog.status !== 200 || !catalog.data.syllabi?.length) {
+    setBusy(button, false, "", label);
+    setMessage("#sync-error", catalog.status === 403 ? "API Key incorrecta o nodo no activo."
+      : catalog.status === 200 ? "Tu universidad aún no tiene sílabos publicados: cárgalos primero (scripts/seed_syllabus.py)."
+      : errorText(catalog, "No se pudo leer el catálogo de sílabos."));
+    return;
+  }
+
+  const programs = [...groupByProgram(catalog.data.syllabi)];
+  const used = new Set();
+  const students = Array.from({ length: count }, () => {
+    const [name, byCode] = _rnd(programs);
+    return randomStudent(name, byCode, used);
+  });
+  const records = students.map(({ _done, ...record }) => record);
+  $("#records-json").value = JSON.stringify({ records }, null, 2);
+
+  const result = await api("POST", "/api/v1/node/sync-records", { headers: { "X-Node-API-Key": apiKey }, body: { records } });
+  setBusy(button, false, "", label);
+  if (result.status === 200) {
+    showRandomResult(students, result.data);
+    announce(`${result.data.created} estudiantes aleatorios creados.`);
+  } else {
+    setMessage("#sync-error", errorText(result, "No se pudieron crear los estudiantes."));
+    announce("La creación falló.");
   }
 });

@@ -28,6 +28,8 @@ APP_COMMIT = os.getenv("APP_COMMIT", "local")  # lo pone el despliegue: así /he
 
 # Simular caída de un nodo para pruebas de failover (HU-08). Formato: node_id (ej. IES-1111AAAA)
 SIMULATE_NODE_DOWN = os.getenv("SIMULATE_NODE_DOWN", "")
+# Tiempo máximo para leer el nodo primario antes de pasar a la réplica (RF-09: 2000 ms).
+PRIMARY_TIMEOUT_SECONDS = float(os.getenv("PRIMARY_TIMEOUT_SECONDS", "2.0"))
 
 # Clave del administrador general (HU-02). Si está vacía, ninguna petición de administración es válida.
 ADMIN_KEY = os.getenv("ADMIN_KEY", "")

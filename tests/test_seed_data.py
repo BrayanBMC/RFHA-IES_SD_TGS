@@ -1,4 +1,4 @@
-"""Valida los datos de prueba de sílabos (scripts/seed_data) sin tocar la app ni AWS."""
+"""Valida los datos de prueba de syllabus (scripts/seed_data) sin tocar la app ni AWS."""
 import pytest
 
 from scripts.seed_data.builder import build_catalog, build_rules, build_students
@@ -24,7 +24,7 @@ def test_cada_programa_tiene_8_semestres_y_creditos_realistas():
 
 
 @pytest.mark.parametrize("item", ALL, ids=lambda s: f"{s['code']}-v{s['version']}")
-def test_cada_silabo_cumple_el_esquema_y_las_reglas(item):
+def test_cada_syllabus_cumple_el_esquema_y_las_reglas(item):
     syllabus = Syllabus(**item)  # horas = créditos × 48 y evaluación = 100 %
     assert syllabus.synthetic is True
     assert len(item["units"]) >= 2 and len(item["learning_outcomes"]) >= 3
@@ -77,7 +77,7 @@ def test_hay_12_o_mas_estudiantes_con_trayectorias_distintas():
     assert len({s["document_number"] for s in students}) == len(students)
 
 
-def test_todas_las_materias_del_historial_apuntan_a_un_silabo_existente():
+def test_todas_las_materias_del_historial_apuntan_a_un_syllabus_existente():
     for ies, records in STUDENTS.items():
         index = {(s["code"], s["version"]): s for s in CATALOG[ies]}
         for record in records:

@@ -1,11 +1,11 @@
-// RFHA-IES · sugerencia de homologación por sílabos (HU-14).
+// RFHA-IES · sugerencia de homologación por syllabus (HU-14).
 import { $, announce, api, el, errorText, setBusy } from "/static/common.js";
 
 const LABEL = {
   SUGERIDA_TOTAL: "Reconocimiento total",
   SUGERIDA_PARCIAL: "Reconocimiento parcial",
   NO_SUGERIDA: "No sugerida",
-  SIN_SYLLABUS: "Sin sílabo",
+  SIN_SYLLABUS: "Sin syllabus",
 };
 
 function show(status, message) {

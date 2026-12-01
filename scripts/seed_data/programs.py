@@ -1,6 +1,6 @@
 """Universidades, programas y planes de estudio de los datos de prueba (todo sintético).
 
-Los nombres de las universidades son los de los nodos de ejemplo del proyecto; el contenido de los sílabos
+Los nombres de las universidades son los de los nodos de ejemplo del proyecto; el contenido de los syllabus
 es inventado y NO representa información oficial de ninguna de ellas.
 """
 

@@ -3,7 +3,7 @@
 
     python scripts/smoke_aleatorios.py https://xxxx.execute-api.us-east-2.amazonaws.com [UD|UN|PUJ|UA] [cantidad]
 
-Crea estudiantes nuevos cada vez (datos ficticios). Requiere Node y los sílabos sembrados.
+Crea estudiantes nuevos cada vez (datos ficticios). Requiere Node y los syllabus sembrados.
 """
 import json
 import subprocess
@@ -49,7 +49,7 @@ def main() -> int:
     header = {"X-Node-API-Key": NODES[ies]["aws_key"]}
 
     status, catalog = call("GET", f"{base}/api/v1/node/syllabus", headers=header)
-    print(f"Catálogo de {ies}: HTTP {status}, {catalog.get('count')} sílabos")
+    print(f"Catálogo de {ies}: HTTP {status}, {catalog.get('count')} syllabus")
     students = generate(catalog["syllabi"], count)
     status, result = call("POST", f"{base}/api/v1/node/sync-records", {"records": students}, header)
     print(f"Sincronización: HTTP {status} {result}")

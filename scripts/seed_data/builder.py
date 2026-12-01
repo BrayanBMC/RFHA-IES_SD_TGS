@@ -1,4 +1,4 @@
-"""Genera, de forma determinista, el catálogo de sílabos y los historiales de prueba (sin azar entre corridas)."""
+"""Genera, de forma determinista, el catálogo de syllabus y los historiales de prueba (sin azar entre corridas)."""
 import random
 import zlib
 
@@ -8,7 +8,7 @@ from scripts.seed_data.subjects import (
 )
 
 HOURS_PER_CREDIT = 48
-OLD_VERSION_UNTIL = 2023  # las asignaturas con dos versiones cambiaron de sílabo en 2024
+OLD_VERSION_UNTIL = 2023  # las asignaturas con dos versiones cambiaron de syllabus en 2024
 EVALUATIONS = [
     [("Parcial 1", 25), ("Parcial 2", 25), ("Talleres y laboratorios", 20), ("Examen final", 30)],
     [("Quices", 15), ("Parcial 1", 25), ("Proyecto aplicado", 30), ("Examen final", 30)],
@@ -117,7 +117,7 @@ def _plans() -> list[dict]:
 
 
 def build_catalog() -> dict[str, list[dict]]:
-    """Sílabos de cada IES: {clave_ies: [sílabo, ...]} (320 asignaturas, algunas con dos versiones)."""
+    """Syllabus de cada IES: {clave_ies: [syllabus, ...]} (320 asignaturas, algunas con dos versiones)."""
     catalog: dict[str, list[dict]] = {ies["key"]: [] for ies in IES}
     for plan in _plans():
         for entry in plan["entries"]:

@@ -61,23 +61,23 @@
     "recorte": "Se salta con S sin afectar nada."
   },
   {
-    "id": "silabos",
+    "id": "syllabus",
     "ruta": "corta",
     "tiempo": 45,
-    "titulo": "Cada universidad publica sus sílabos",
+    "titulo": "Cada universidad publica sus syllabus",
     "componentes": ["origen", "destino", "api", "tablas"],
     "requiere": ["preparar"],
-    "problema": "Para decidir si una materia es equivalente en otra universidad hay que comparar contenidos, no solo nombres. Cada universidad conserva y publica sus propios sílabos. (HU-11 y HU-12).",
-    "hacer": "La universidad de origen y la de destino publican su catálogo de sílabos; la de destino define sus reglas de homologación; consultamos un sílabo público.",
-    "esperado": "Publicación 200 con sílabos creados; reglas 200; catálogo propio 200; sílabo público 200 con su versión.",
-    "dentro": "Se valida que horas = créditos × 48 y que la evaluación sume 100 %. Los sílabos se guardan en SyllabusTable con clave nodo + código + versión. Un sílabo institucional es información pública (no contiene datos de estudiantes).",
+    "problema": "Para decidir si una materia es equivalente en otra universidad hay que comparar contenidos, no solo nombres. Cada universidad conserva y publica sus propios syllabus. (HU-11 y HU-12).",
+    "hacer": "La universidad de origen y la de destino publican su catálogo de syllabus; la de destino define sus reglas de homologación; consultamos un syllabus público.",
+    "esperado": "Publicación 200 con syllabus creados; reglas 200; catálogo propio 200; syllabus público 200 con su versión.",
+    "dentro": "Se valida que horas = créditos × 48 y que la evaluación sume 100 %. Los syllabus se guardan en SyllabusTable con clave nodo + código + versión. Un syllabus institucional es información pública (no contiene datos de estudiantes).",
     "demuestra": "Sistema distribuido: autonomía. Cada nodo decide su propio catálogo y sus propias reglas. TGS: la información es la materia prima que el sistema transforma en una sugerencia.",
     "glosario": [
-      {"termino": "Sílabo", "definicion": "Documento con contenidos, créditos y evaluación de una materia."},
+      {"termino": "Syllabus", "definicion": "Documento con contenidos, créditos y evaluación de una materia."},
       {"termino": "Crédito", "definicion": "Unidad de trabajo académico: 48 horas (Decreto 1330 de 2019)."},
-      {"termino": "Versión", "definicion": "Un sílabo puede cambiar; el estudiante queda ligado a la versión que cursó."}
+      {"termino": "Versión", "definicion": "Un syllabus puede cambiar; el estudiante queda ligado a la versión que cursó."}
     ],
-    "notas": "Menciona que los sílabos de la demostración son sintéticos (datos de prueba).",
+    "notas": "Menciona que los syllabus de la demostración son sintéticos (datos de prueba).",
     "recorte": "Si vas atrasado, salta este paso y también el de homologación."
   },
   {
@@ -88,13 +88,13 @@
     "componentes": ["estudiante", "api", "tablas"],
     "requiere": ["preparar"],
     "problema": "Ninguna universidad debe ver un historial sin permiso. El estudiante decide a qué universidad autoriza y qué puede ver. (HU-04).",
-    "hacer": "El estudiante se identifica con su cédula y clave y autoriza a la universidad de destino a ver historial, sílabos y homologación.",
+    "hacer": "El estudiante se identifica con su cédula y clave y autoriza a la universidad de destino a ver historial, syllabus y homologación.",
     "esperado": "201 con un token firmado, dirigido a la universidad de destino, que vence en 24 horas.",
     "dentro": "El middleware cuenta el intento y verifica la clave con PBKDF2 (la clave nunca se guarda en claro). Luego emite un token JWT firmado (HS256) con el estudiante, la universidad de origen, la universidad destino, el alcance y la fecha de vencimiento, y registra su identificador (jti) en TokensTable.",
     "demuestra": "Seguridad y privacidad por diseño: el control está en manos del dueño del dato. TGS: retroalimentación, porque el estudiante puede cambiar el estado del sistema (concederlo y luego revocarlo).",
     "glosario": [
       {"termino": "JWT", "definicion": "Token firmado: si alguien lo modifica, la firma deja de coincidir."},
-      {"termino": "Alcance", "definicion": "Qué puede ver la universidad: historial, sílabos y/o homologación."},
+      {"termino": "Alcance", "definicion": "Qué puede ver la universidad: historial, syllabus y/o homologación."},
       {"termino": "Consentimiento", "definicion": "Autorización expresa del estudiante, a una sola universidad y por tiempo limitado."}
     ],
     "notas": "El token se pasa solo al siguiente paso; no hay que copiarlo.",
@@ -127,9 +127,9 @@
     "componentes": ["destino", "api", "tablas", "origen", "auditoria"],
     "requiere": ["consentimiento"],
     "problema": "La universidad de destino necesita ver el historial del estudiante, que vive en otra universidad, sin acceder a su base de datos. (HU-06).",
-    "hacer": "La universidad de destino consulta el historial del estudiante presentando su API Key y el token de consentimiento.",
-    "esperado": "200 con el historial, el promedio y los créditos; el encabezado X-Data-Source dice «Primary» (respondió el nodo de origen).",
-    "dentro": "El middleware valida en orden: API Key de quien consulta, firma y vencimiento del token, que el token sea para esa universidad, que no esté revocado y que sea de ese estudiante. Después lee el historial del nodo de origen (tiempo máximo 2 s), verifica la firma digital y registra el evento en AuditLogsTable.",
+    "hacer": "La universidad de destino consulta el historial del estudiante presentando su API Key y el token de consentimiento, y pide también su plan de estudios completo.",
+    "esperado": "200 con el historial, el promedio y los créditos; el encabezado X-Data-Source dice «Primary» (respondió el nodo de origen). Y 200 con el plan de estudios: las materias que ya vio y las que le faltan (pendientes).",
+    "dentro": "El middleware valida en orden: API Key de quien consulta, firma y vencimiento del token, que el token sea para esa universidad, que no esté revocado y que sea de ese estudiante. Después lee el historial del nodo de origen (tiempo máximo 2 s), verifica la firma digital y registra el evento en AuditLogsTable. Para el plan de estudios cruza ese historial con el catálogo de syllabus del origen (SyllabusTable): lo que el estudiante no ha cursado queda como PENDIENTE.",
     "demuestra": "Sistema distribuido: transparencia de ubicación. La universidad de destino no sabe ni le importa dónde viven los datos. TGS: la salida es el historial; el entorno (otra universidad) recibe valor sin romper los límites.",
     "glosario": [
       {"termino": "Middleware", "definicion": "Capa intermedia que valida y enruta cada consulta."},
@@ -162,21 +162,21 @@
     "id": "homologacion",
     "ruta": "corta",
     "tiempo": 60,
-    "titulo": "Homologación sugerida por sílabos",
+    "titulo": "Homologación sugerida por syllabus",
     "componentes": ["destino", "api", "tablas", "origen"],
-    "requiere": ["silabos", "consentimiento"],
+    "requiere": ["syllabus", "consentimiento"],
     "problema": "Al cambiar de universidad, el estudiante quiere que le reconozcan materias. Comparar contenidos a mano es lento. (HU-13 y HU-14).",
-    "hacer": "La universidad de destino pide los sílabos del estudiante y la sugerencia de homologación frente a su propio catálogo.",
-    "esperado": "200 con los sílabos de las materias aprobadas (con la versión cursada) y una sugerencia por materia: total, parcial o no sugerida.",
-    "dentro": "El middleware exige el alcance «syllabus» y «homologacion» en el token. Lee el historial, busca el sílabo de la versión que cursó, lo compara con el catálogo de la universidad que consulta (80 % temas y 20 % nombre) y aplica las reglas de esa universidad. Es una sugerencia: decide una persona.",
-    "demuestra": "Sistema distribuido: cada nodo aplica sus propias reglas. TGS: el sistema transforma datos (sílabos) en información útil (equivalencias).",
+    "hacer": "La universidad de destino pide los syllabus del estudiante y la sugerencia de homologación frente a su propio catálogo.",
+    "esperado": "200 con los syllabus de las materias aprobadas (con la versión cursada) y una sugerencia por materia: total, parcial o no sugerida.",
+    "dentro": "El middleware exige el alcance «syllabus» y «homologacion» en el token. Lee el historial, busca el syllabus de la versión que cursó, lo compara con el catálogo de la universidad que consulta (80 % temas y 20 % nombre) y aplica las reglas de esa universidad. Es una sugerencia: decide una persona.",
+    "demuestra": "Sistema distribuido: cada nodo aplica sus propias reglas. TGS: el sistema transforma datos (syllabus) en información útil (equivalencias).",
     "glosario": [
       {"termino": "Homologación", "definicion": "Reconocimiento de una materia cursada en otra universidad."},
       {"termino": "Jaccard", "definicion": "Qué tanto se parecen dos conjuntos de temas (de 0 a 100 %)."},
       {"termino": "Sugerencia", "definicion": "Resultado automático; la decisión final la toma la universidad."}
     ],
     "notas": "Cálculo diferencial debe salir como reconocimiento total; Programación, como no sugerida.",
-    "recorte": "Si vas atrasado, salta este paso y el de sílabos."
+    "recorte": "Si vas atrasado, salta este paso y el de syllabus."
   },
   {
     "id": "alcance",
@@ -184,10 +184,10 @@
     "tiempo": 30,
     "titulo": "Consentimiento con alcance limitado",
     "componentes": ["estudiante", "destino", "api"],
-    "requiere": ["preparar", "silabos"],
+    "requiere": ["preparar", "syllabus"],
     "problema": "El estudiante puede autorizar solo parte de su información. La universidad no debe ver más de lo concedido. (HU-13).",
-    "hacer": "El estudiante emite un segundo token que solo permite ver el historial y la universidad de destino intenta pedir sílabos y homologación.",
-    "esperado": "El token se emite (201) y las dos consultas de sílabos y homologación responden 403 por falta de alcance.",
+    "hacer": "El estudiante emite un segundo token que solo permite ver el historial y la universidad de destino intenta pedir syllabus y homologación.",
+    "esperado": "El token se emite (201) y las dos consultas de syllabus y homologación responden 403 por falta de alcance.",
     "dentro": "El alcance viaja dentro del token firmado (campo scp). Si el token no incluye «syllabus» u «homologacion», el middleware rechaza y deja el motivo en la bitácora.",
     "demuestra": "Principio de mínimo privilegio y consentimiento granular. TGS: el sistema regula su interacción con el entorno según reglas explícitas.",
     "glosario": [

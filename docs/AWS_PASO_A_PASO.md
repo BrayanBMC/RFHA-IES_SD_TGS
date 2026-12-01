@@ -114,11 +114,11 @@ Se agregan pasos por historia. El despliegue de la app final se arma con un `tem
 
 ---
 
-## Anexo (fase de mejoras): sílabos y datos de prueba
+## Anexo (fase de mejoras): syllabus y datos de prueba
 
 | | |
 |---|---|
-| **Objetivo** | Desplegar los sílabos (tabla nueva `SyllabusTable`) y cargar los datos de prueba. |
+| **Objetivo** | Desplegar los syllabus (tabla nueva `SyllabusTable`) y cargar los datos de prueba. |
 | **Quién** | Quien tenga la sesión de AWS iniciada (`aws login --profile rfha --region us-east-2`). |
 | **Dónde** | Terminal de VS Code, en la carpeta del proyecto. |
 | **Costo** | USD 0: una tabla DynamoDB bajo demanda más en el mismo stack. |
@@ -126,7 +126,7 @@ Se agregan pasos por historia. El despliegue de la app final se arma con un `tem
 1. Iniciar sesión si venció: `aws login --profile rfha --region us-east-2`.
 2. Desplegar: `.\.venv\Scripts\python.exe scripts\deploy_aws.py app --profile rfha --region us-east-2`. Crea la tabla `SyllabusTable` y pasa el commit actual a `GET /health`. No reemplaza ni borra las tablas existentes.
 3. Comprobar: abrir `https://ypybm0azfg.execute-api.us-east-2.amazonaws.com/health`. Debe mostrar el commit que acabas de desplegar.
-4. Cargar los datos: `.\.venv\Scripts\python.exe scripts\seed_syllabus.py --target aws`. Resultado esperado: «sílabos nuevos» por universidad y «Siembra terminada». Se puede repetir sin duplicar.
+4. Cargar los datos: `.\.venv\Scripts\python.exe scripts\seed_syllabus.py --target aws`. Resultado esperado: «syllabus nuevos» por universidad y «Siembra terminada». Se puede repetir sin duplicar.
 5. Si falla con `403`: las API Keys de las 4 universidades de ejemplo no están en AWS; ejecutar antes `scripts\seed_sample_data.py --profile rfha --region us-east-2`.
 6. Deshacer: no hay borrado automático de los datos; `deploy_aws.py app --delete` borra el stack completo y todas sus tablas (destructivo, pedir confirmación antes).
 

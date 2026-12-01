@@ -53,7 +53,7 @@ def main() -> int:
     status, body = call("GET", f"{base}/health")
     results = [show("GET /health", status == 200, f"commit {body.get('commit')}")]
     status, body = call("GET", f"{base}/api/v1/syllabus/{NODE_IDS['UD']}/TEL-101")
-    results.append(show("Sílabo público TEL-101 (UD)", status == 200 and body.get("name") == "Cálculo Diferencial"))
+    results.append(show("Syllabus público TEL-101 (UD)", status == 200 and body.get("name") == "Cálculo Diferencial"))
     for scenario in SCENARIOS:
         results += check_scenario(base, *scenario)
     print("RESULTADO:", "TODO BIEN" if all(results) else "HAY FALLOS")

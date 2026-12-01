@@ -61,21 +61,21 @@ def test_cada_ejecucion_genera_estudiantes_nuevos_y_distintos(tmp_path, catalog_
     assert {s["full_name"] for s in first} != {s["full_name"] for s in second}
 
 
-def test_hay_variedad_de_programas_semestres_y_silabos(tmp_path, catalog_summary):
+def test_hay_variedad_de_programas_semestres_y_syllabus(tmp_path, catalog_summary):
     students = run_generator(tmp_path, catalog_summary, 200)  # muestra grande: el generador es aleatorio
     assert len({s["program"] for s in students}) == 2  # los 2 programas de la universidad
     semesters = {len({c["semester"] for c in s["courses"]}) for s in students}
     assert len(semesters) >= 4  # distinta cantidad de periodos cursados
     assert len({len(s["courses"]) for s in students}) >= 6  # distinta cantidad de materias
     codes = {c["code"] for s in students for c in s["courses"]}
-    assert len(codes) >= 40  # materias (sílabos) distintas
+    assert len(codes) >= 40  # materias (syllabus) distintas
     assert {s["academic_status"] for s in students} >= {"ACTIVO", "GRADUADO"}
     courses = [c for s in students for c in s["courses"]]
     assert any(c.get("withdrawn") for c in courses) and any(c["grade"] is not None and c["grade"] < 3.0 for c in courses)
     assert any(c["grade"] is None and not c.get("withdrawn") for c in courses)  # materias en curso
 
 
-def test_cada_materia_apunta_al_silabo_y_version_vigentes_ese_anio(tmp_path, catalog_summary):
+def test_cada_materia_apunta_al_syllabus_y_version_vigentes_ese_anio(tmp_path, catalog_summary):
     students = run_generator(tmp_path, catalog_summary, 60)
     versions = {}
     for s in catalog_summary:

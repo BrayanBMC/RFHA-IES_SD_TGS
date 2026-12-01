@@ -36,4 +36,4 @@ No los arreglé; se tratan en la Fase 4.
 5. **Consistencia y concurrencia sin demostración.** Hay control optimista de escritura (SD-01), pero no hay pruebas que simulen particiones, latencia ni escrituras simultáneas reales.
 
 ## 6. Oportunidades que abre el trabajo reciente
-Los sílabos con versión y vigencia dan un caso de uso donde cada IES **publica y es dueña** de su catálogo, y el middleware solo lo federa: eso refuerza el argumento de distribución de datos (HU-11 a HU-14).
+Los syllabus con versión y vigencia dan un caso de uso donde cada IES **publica y es dueña** de su catálogo, y el middleware solo lo federa: eso refuerza el argumento de distribución de datos (HU-11 a HU-14).

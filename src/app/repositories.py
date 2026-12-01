@@ -395,7 +395,7 @@ class InMemorySyllabusRepository:
         self._items: dict[str, dict] = {}
 
     def upsert(self, item: dict) -> bool:
-        """Devuelve True si el sílabo era nuevo."""
+        """Devuelve True si el syllabus era nuevo."""
         existed = item["syllabus_key"] in self._items
         self._items[item["syllabus_key"]] = item
         return not existed

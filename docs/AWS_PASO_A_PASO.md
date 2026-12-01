@@ -129,3 +129,22 @@ Se agregan pasos por historia. El despliegue de la app final se arma con un `tem
 4. Cargar los datos: `.\.venv\Scripts\python.exe scripts\seed_syllabus.py --target aws`. Resultado esperado: «sílabos nuevos» por universidad y «Siembra terminada». Se puede repetir sin duplicar.
 5. Si falla con `403`: las API Keys de las 4 universidades de ejemplo no están en AWS; ejecutar antes `scripts\seed_sample_data.py --profile rfha --region us-east-2`.
 6. Deshacer: no hay borrado automático de los datos; `deploy_aws.py app --delete` borra el stack completo y todas sus tablas (destructivo, pedir confirmación antes).
+
+---
+
+## Anexo (Modo Exposición): qué configurar en AWS
+
+| | |
+|---|---|
+| **Objetivo** | Que `/exposicion` funcione en AWS el día de la exposición. |
+| **Quién lo hace** | Quien despliega (el mismo comando de siempre); el compañero de AWS solo verifica. |
+| **Costo** | USD 0. No crea recursos nuevos: usa la misma función Lambda y las mismas tablas. |
+
+**Variables de entorno nuevas: ninguna.** El módulo usa `ADMIN_KEY` y `JWT_SECRET`, que la función `rfha-app` ya tiene.
+
+1. Desplegar como siempre: `python scripts/deploy_aws.py app --profile rfha --region us-east-2`.
+2. Abrir `https://ypybm0azfg.execute-api.us-east-2.amazonaws.com/health` y comprobar que el `commit` es el de git.
+3. Ejecutar `python scripts/ensayo_exposicion.py https://ypybm0azfg.execute-api.us-east-2.amazonaws.com`. **Resultado esperado:** `RESULTADO: TODO BIEN` y ningún paso marcado `LENTO`.
+4. Abrir `https://ypybm0azfg.execute-api.us-east-2.amazonaws.com/exposicion` y pulsar **⚡ Ensayar todo**.
+
+**Si falla:** si el paso 2 de la demostración da 403, la función no tiene `ADMIN_KEY` (revisar Lambda → `rfha-app` → Configuración → Variables de entorno). **Cómo deshacer:** volver a desplegar el commit anterior; no hay nada más que borrar. Cada ensayo deja dos universidades `DEMO-…` y un estudiante en las tablas (unos pocos registros).

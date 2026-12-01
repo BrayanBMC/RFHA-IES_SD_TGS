@@ -1,0 +1,180 @@
+"""Modo Exposición: el módulo existe, está aislado, no filtra secretos, explica cada paso y cubre toda la API."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from src.app import config
+from src.app.exposicion.cobertura import COVERED, EXCLUDED, IGNORED_PREFIXES
+from src.app.exposicion.router import STATIC_DIR
+from src.app.main import app
+from src.app.models import SyncRequest, Syllabus
+
+PASOS = json.loads((STATIC_DIR / "pasos.json").read_text(encoding="utf-8"))
+JS = (STATIC_DIR / "exposicion.js").read_text(encoding="utf-8")
+HTML = (STATIC_DIR / "exposicion.html").read_text(encoding="utf-8")
+CSS = (STATIC_DIR / "exposicion.css").read_text(encoding="utf-8")
+BLOQUES = ("titulo", "problema", "hacer", "esperado", "dentro", "demuestra", "notas", "recorte")
+
+
+def test_el_menu_de_inicio_tiene_la_opcion_modo_exposicion(api):
+    page = api.get("/").text
+    assert 'href="/exposicion"' in page and "Modo Exposición" in page
+
+
+def test_la_pagina_y_sus_archivos_se_sirven_con_politica_de_seguridad(api):
+    page = api.get("/exposicion")
+    assert page.status_code == 200 and "Modo Exposición" in page.text
+    assert "script-src 'self'" in page.headers["content-security-policy"]
+    for name in ("exposicion.js", "exposicion.css", "pasos.json"):
+        assert api.get(f"/exposicion/static/{name}").status_code == 200
+
+
+def test_no_usa_librerias_externas_ni_codigo_inseguro():
+    for text in (HTML, JS, CSS):
+        assert not re.search(r"https?://", text)  # funciona sin internet
+    assert "innerHTML" not in JS and "eval(" not in JS and "document.write" not in JS
+    assert 'style="' not in HTML  # la política de seguridad no permite estilos en línea
+
+
+def test_ningun_secreto_llega_al_navegador(api, monkeypatch):
+    monkeypatch.setattr(config, "ADMIN_KEY", "clave-admin-secreta-de-prueba")
+    for path in ("/exposicion", "/exposicion/static/exposicion.js", "/exposicion/static/pasos.json", "/exposicion/api/cobertura"):
+        assert "clave-admin-secreta-de-prueba" not in api.get(path).text
+    assert "X-Admin-Key" not in JS and "ADMIN_KEY" not in JS
+
+
+def test_solo_se_aprueban_nodos_de_demostracion(api, pending_node):
+    # pending_node es una universidad «real» (sin prefijo DEMO-): el módulo no puede aprobarla
+    assert api.post(f"/exposicion/api/approve/{pending_node}").status_code == 403
+    assert api.post("/exposicion/api/approve/IES-00000000").status_code == 404
+    assert api.post("/exposicion/api/approve/no-es-un-id").status_code == 404
+
+
+def test_un_nodo_demo_se_aprueba_una_sola_vez(api):
+    node = {"nit": "900123456", "name": "DEMO-abcde Universidad Origen", "domain": "demo-abcde-a.example.com", "contact_email": "demo@demo-abcde-a.example.com"}
+    node_id = api.post("/api/v1/nodes/register", json=node).json()["node_id"]
+    first = api.post(f"/exposicion/api/approve/{node_id}")
+    assert first.status_code == 200 and first.json()["api_key"]
+    assert api.post(f"/exposicion/api/approve/{node_id}").status_code == 409
+
+
+# ---------------------------------------------------------------- explicación de los pasos
+
+
+def test_cada_paso_tiene_todos_sus_bloques_de_explicacion():
+    ids = [p["id"] for p in PASOS]
+    assert len(ids) == len(set(ids))
+    for paso in PASOS:
+        for bloque in BLOQUES:
+            assert str(paso[bloque]).strip(), f"{paso['id']}: bloque «{bloque}» vacío"
+        assert paso["glosario"] and all(g["termino"].strip() and g["definicion"].strip() for g in paso["glosario"])
+        assert paso["componentes"] and paso["ruta"] in ("corta", "completa")
+        assert all(dep in ids for dep in paso["requiere"])
+        assert f"RUNNERS.{paso['id']} = " in JS, f"{paso['id']} no tiene lógica en exposicion.js"
+
+
+def test_la_ruta_corta_cabe_en_diez_minutos():
+    corta = sum(p["tiempo"] for p in PASOS if p["ruta"] == "corta")
+    assert 0 < corta <= 540  # 9 minutos de pasos y al menos 1 de margen
+
+
+# ---------------------------------------------------------------- cobertura
+
+
+def _rutas_de_negocio() -> set[str]:
+    found = set()
+    for route in app.routes:
+        if not getattr(route, "include_in_schema", False) or route.path.startswith(IGNORED_PREFIXES):
+            continue
+        for method in route.methods - {"HEAD", "OPTIONS"}:
+            found.add(f"{method} {route.path}")
+    return found
+
+
+def test_toda_ruta_de_la_api_esta_cubierta_o_excluida_con_motivo():
+    reales = _rutas_de_negocio()
+    declaradas = set(COVERED) | set(EXCLUDED)
+    assert reales - declaradas == set(), "rutas nuevas sin cubrir ni excluir en cobertura.py"
+    assert declaradas - reales == set(), "entradas de cobertura.py que ya no existen en la API"
+    assert not set(COVERED) & set(EXCLUDED)
+    assert all(str(motivo).strip() for motivo in EXCLUDED.values())
+
+
+def test_lo_cubierto_se_usa_de_verdad_en_el_codigo_de_la_demostracion():
+    ids = {p["id"] for p in PASOS}
+    for ruta, info in COVERED.items():
+        assert info["paso"] in ids, ruta
+        assert info["fragmento"] in JS, f"{ruta}: exposicion.js no llama a {info['fragmento']}"
+
+
+def test_endpoint_de_cobertura(api):
+    body = api.get("/exposicion/api/cobertura").json()
+    assert body["total"] == len(COVERED) + len(EXCLUDED) and set(body["covered"]) == set(COVERED)
+
+
+# ---------------------------------------------------------------- los datos que arma la demostración son válidos
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node no está instalado")
+def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(api, tmp_path):
+    inicio = JS.index("(inicio)")
+    fin = JS.index("(fin)")
+    script = (
+        'const S = {student: {id: "91234567890", doc: "8123456789", pwd: "Demo-abcde-2026", name: "Estudiante Demo ABCDE"}};\n'
+        + JS[inicio:fin].split("\n", 1)[1]
+        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), estudiante: estudiante()}));"
+    )
+    file = tmp_path / "datos.js"
+    file.write_text(script, encoding="utf-8")
+    out = subprocess.run(["node", str(file)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr[-800:]
+    data = json.loads(out.stdout)
+    for item in data["catalogos"]["origen"] + data["catalogos"]["destino"]:
+        Syllabus(**item)  # horas = créditos × 48 y evaluación = 100
+    SyncRequest(records=[data["estudiante"]])
+
+    def nodo(nit, nombre, sufijo):
+        body = {"nit": nit, "name": nombre, "domain": f"demo-abcde-{sufijo}.example.com", "contact_email": f"demo@demo-abcde-{sufijo}.example.com"}
+        node_id = api.post("/api/v1/nodes/register", json=body).json()["node_id"]
+        return node_id, {"X-Node-API-Key": api.post(f"/exposicion/api/approve/{node_id}").json()["api_key"]}
+
+    origen, key_a = nodo("900000001", "DEMO-abcde Universidad Origen", "a")
+    destino, key_b = nodo("900000002", "DEMO-abcde Universidad Destino", "b")
+    assert api.post("/api/v1/node/sync-records", headers=key_a, json={"records": [data["estudiante"]]}).json()["created"] == 1
+    assert api.post("/api/v1/node/syllabus", headers=key_a, json={"syllabi": data["catalogos"]["origen"]}).status_code == 200
+    assert api.post("/api/v1/node/syllabus", headers=key_b, json={"syllabi": data["catalogos"]["destino"]}).status_code == 200
+    reglas = {"min_similarity": 0.6, "partial_similarity": 0.35, "credit_tolerance": 1, "min_grade": 3.0, "max_age_years": 10}
+    assert api.put("/api/v1/node/homologation-rules", headers=key_b, json=reglas).status_code == 200
+
+    credenciales = {"document_number": "8123456789", "password": "Demo-abcde-2026"}
+    token = api.post("/api/v1/student/auth-token", json={**credenciales, "target_node_id": destino, "scopes": ["historial", "syllabus", "homologacion"]}).json()
+    headers = {**key_b, "X-Student-Consent-Token": token["student_auth_token"]}
+    history = api.get("/api/v1/federated/academic-history/91234567890", headers=headers)
+    assert history.status_code == 200 and history.headers["x-data-source"] == "Primary"
+    caido = api.get("/api/v1/federated/academic-history/91234567890", headers={**headers, "X-Simulate-Down": "true"})
+    assert caido.status_code == 200 and caido.headers["x-data-source"] == "Replica"
+
+    sugerencias = {s["code"]: s["decision"] for s in api.get("/api/v1/federated/homologation/91234567890", headers=headers).json()["suggestions"]}
+    assert sugerencias == {"DEM-101": "SUGERIDA_TOTAL", "DEM-102": "NO_SUGERIDA"}
+    assert api.get("/api/v1/federated/syllabus/91234567890", headers=headers).status_code == 200
+
+    limitado = api.post("/api/v1/student/auth-token", json={**credenciales, "target_node_id": destino, "scopes": ["historial"]}).json()
+    solo_historial = {**key_b, "X-Student-Consent-Token": limitado["student_auth_token"]}
+    assert api.get("/api/v1/federated/homologation/91234567890", headers=solo_historial).status_code == 403
+
+    # los cinco bloqueos del paso «bloqueos»
+    assert api.get("/api/v1/federated/academic-history/91234567890", headers=key_b).status_code == 403
+    assert api.get("/api/v1/federated/academic-history/91234567890", headers={**key_b, "X-Student-Consent-Token": "falso.falso.falso"}).status_code == 403
+    assert api.get("/api/v1/federated/academic-history/91234567890", headers={**key_a, "X-Student-Consent-Token": token["student_auth_token"]}).status_code == 403
+    assert api.get("/api/v1/federated/academic-history/00000000000", headers=headers).status_code == 403
+    assert api.get("/api/v1/federated/academic-history/91234567890", headers={"X-Student-Consent-Token": token["student_auth_token"]}).status_code == 403
+
+    # revocación
+    assert api.post(f"/api/v1/student/tokens/{token['jti']}/revoke", json=credenciales).status_code == 200
+    assert api.get("/api/v1/federated/academic-history/91234567890", headers=headers).status_code == 403
+    logs = api.get("/api/v1/audit/logs?limit=50", headers=key_b).json()
+    assert logs["total"] >= 4 and {"SUCCESS", "DENIED"} <= {entry["outcome"] for entry in logs["logs"]}

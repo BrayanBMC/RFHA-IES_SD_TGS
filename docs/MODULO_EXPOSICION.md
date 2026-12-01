@@ -25,18 +25,18 @@ Botones inferiores: **Ensayar todo** (ejecuta la ruta seguida y muestra cuántos
 
 ## Botón «Cargar ejemplo válido» en cada módulo
 
-Si un profesor pide ver **cualquier** módulo, abre su pantalla y pulsa **Cargar ejemplo válido**: deja los campos listos con datos que funcionan y el módulo se puede usar con un clic más. La primera vez en una pestaña crea (llamadas reales) dos universidades `DEMO-…` aprobadas, un estudiante y dos catálogos de sílabos; después reutiliza esos datos.
+Si un profesor pide ver **cualquier** módulo, abre su pantalla y pulsa **Cargar ejemplo válido**: deja los campos listos con datos que funcionan y el módulo se puede usar con un clic más. La primera vez en una pestaña crea (llamadas reales) dos universidades `DEMO-…` aprobadas, un plan de estudios de 12 materias en 4 semestres (con su syllabus completo) y **8 estudiantes** en distintos semestres: del primero al cuarto y alguno graduado, con materias aprobadas, reprobadas y repetidas, retiradas, en curso y pendientes. Después reutiliza esos datos y **cada clic elige un estudiante al azar**.
 
 | Módulo | Qué carga el botón | Siguiente clic |
 |---|---|---|
-| `/registro-nodo` | NIT, nombre, dominio y correo válidos | «Solicitar registro» |
-| `/admin` | Clave del administrador, y registra una universidad pendiente; carga la lista | «Aprobar» en la fila |
-| `/panel-nodo` | API Key de la universidad origen y un estudiante nuevo en el JSON | «Sincronizar historiales» o estudiantes aleatorios |
-| `/portal-estudiante` | Cédula y clave del estudiante de ejemplo, inicia sesión y elige la universidad destino con los tres alcances | «Generar autorización» |
-| `/consulta` | API Key de la universidad destino, código del estudiante y un token vigente | «Consultar historial» |
-| `/homologacion` | Lo mismo, con el alcance de homologación | «Sugerir homologación» (Cálculo Diferencial sale como reconocimiento total) |
-| `/auditoria` | Credencial de la universidad destino; carga la bitácora (con consultas aceptadas y bloqueadas) | — |
-| `/reportes` | Clave del administrador y tipo «general» | «Generar y Descargar Reporte PDF» |
+| `/registro-nodo` | NIT, nombre (al azar), dominio y correo válidos | «Solicitar registro» |
+| `/admin` | Clave del administrador, registra **3 universidades pendientes** con nombres al azar y carga la lista | «Aprobar» en cualquier fila |
+| `/panel-nodo` | API Key de la universidad origen y **5 estudiantes nuevos al azar** en el JSON, de distintos semestres | «Sincronizar historiales» |
+| `/portal-estudiante` | Cédula y clave de un estudiante **al azar**, inicia sesión y elige la universidad destino con los tres alcances | «Generar autorización» |
+| `/consulta` | API Key de la universidad destino, un estudiante **al azar** (de distinto semestre cada vez) y un token vigente | «Consultar historial»: muestra sus materias vistas y el plan de estudios completo con las pendientes |
+| `/homologacion` | Lo mismo, con un estudiante al azar que ya tenga materias aprobadas | «Sugerir homologación» |
+| `/auditoria` | Hace consultas de varios estudiantes al azar (y un intento bloqueado) y carga la bitácora de la universidad destino | — |
+| `/reportes` | Clave del administrador y un tipo de reporte al azar | «Generar y Descargar Reporte PDF» |
 
 - **Código:** `src/app/exposicion/static/ejemplo.js` (lógica por módulo) y `datos.js` (datos compartidos con el Modo Exposición). Cada página los carga al final.
 - **Clave del administrador:** `/admin` y `/reportes` la necesitan. El botón la pide a `GET /exposicion/api/ejemplo/clave-admin`. **Riesgo aceptado por el equipo:** la clave ya está publicada en `docs/CREDENCIALES_Y_GUIA_AWS.md` (proyecto universitario). Para apagarlo: variable de entorno `EXPOSICION_CLAVE_ADMIN=0` en la función; entonces el botón avisa y la clave se escribe a mano.
@@ -80,11 +80,12 @@ Fuente: `src/app/exposicion/cobertura.py`. Una prueba automática falla si se ag
 | `POST /api/v1/nodes/register` | Preparar dos universidades y un estudiante (y casos de error) |
 | `POST /api/v1/admin/nodes/{id}/approve` | Preparar (a través del endpoint del módulo, que usa la misma lógica) |
 | `POST /api/v1/node/sync-records` | Preparar |
-| `POST` y `GET /api/v1/node/syllabus` | Cada universidad publica sus sílabos |
-| `PUT /api/v1/node/homologation-rules` | Cada universidad publica sus sílabos |
-| `GET /api/v1/syllabus/{nodo}/{código}` | Cada universidad publica sus sílabos |
+| `POST` y `GET /api/v1/node/syllabus` | Cada universidad publica sus syllabus |
+| `PUT /api/v1/node/homologation-rules` | Cada universidad publica sus syllabus |
+| `GET /api/v1/syllabus/{nodo}/{código}` | Cada universidad publica sus syllabus |
 | `POST /api/v1/student/auth-token` | El estudiante da su consentimiento (y clave incorrecta, alcance limitado) |
 | `GET /api/v1/federated/academic-history/{id}` | Consulta federada, bloqueos y caída de nodo |
+| `GET /api/v1/federated/curriculum/{id}` | Consulta federada (plan de estudios con materias vistas y pendientes) |
 | `GET /api/v1/federated/syllabus/{id}` | Homologación sugerida |
 | `GET /api/v1/federated/homologation/{id}` | Homologación sugerida |
 | `POST /api/v1/student/tokens/list` y `.../{jti}/revoke` | El estudiante revoca el permiso |

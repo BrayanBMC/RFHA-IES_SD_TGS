@@ -193,7 +193,7 @@ class SyllabusUnit(BaseModel):
 
 
 class Syllabus(BaseModel):
-    """Sílabo (microcurrículo) de una asignatura de una IES. Cada IES conserva y publica el suyo."""
+    """Syllabus (microcurrículo) de una asignatura de una IES. Cada IES conserva y publica el suyo."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 

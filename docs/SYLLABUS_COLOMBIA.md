@@ -1,4 +1,4 @@
-# Sílabos y homologación en Colombia (consulta de noviembre de 2026)
+# Syllabus y homologación en Colombia (consulta de noviembre de 2026)
 
 Investigación breve que sustenta el diseño de HU-11 a HU-14. **Separa lo verificado de lo que no pude verificar.** Las fuentes se parafrasean; los enlaces permiten leer el texto completo.
 
@@ -18,7 +18,7 @@ Investigación breve que sustenta el diseño de HU-11 a HU-14. **Separa lo verif
 
 - **El texto oficial del artículo del crédito académico** en el Decreto 1330 (la página oficial no cargó en mi herramienta). El proyecto asume 48 horas por crédito, que coincide con las fuentes secundarias; la constante es `HOURS_PER_CREDIT` en `src/app/models.py` y se cambia en un solo lugar.
 - **Porcentajes concretos** de coincidencia de contenidos, número máximo de créditos homologables y nota mínima de cada universidad: los PDF de reglamentos no se pudieron leer con la herramienta. Por eso las reglas del proyecto **son parámetros por universidad** y los valores de los datos de prueba son **inventados** (ver `docs/DATOS_DE_PRUEBA.md`).
-- **Formato exacto del sílabo** de cada IES. No revisé 4 o 5 formatos reales; los campos usados salen del conocimiento general de un microcurrículo (código, créditos, horas, prerrequisitos, resultados de aprendizaje, contenidos por unidades, metodología, evaluación, bibliografía) y quedan como propuesta.
+- **Formato exacto del syllabus** de cada IES. No revisé 4 o 5 formatos reales; los campos usados salen del conocimiento general de un microcurrículo (código, créditos, horas, prerrequisitos, resultados de aprendizaje, contenidos por unidades, metodología, evaluación, bibliografía) y quedan como propuesta.
 - **Ley 1581 de 2012 (habeas data):** no la consulté en esta fase. El diseño ya exige consentimiento explícito, acotado en el tiempo y revocable; falta una revisión jurídica de cómo aplica a compartir historiales entre IES.
 - **Ajustes de 2025–2026** al marco normativo: no encontré ni busqué más allá del Decreto 529 de 2024.
 
@@ -29,7 +29,7 @@ Investigación breve que sustenta el diseño de HU-11 a HU-14. **Separa lo verif
 | Las reglas de reconocimiento son **parámetros de cada IES** (`PUT /api/v1/node/homologation-rules`). | La homologación es autonomía de cada universidad, y no pude verificar valores reales. |
 | El resultado es una **sugerencia** (`SUGERIDA_TOTAL`, `SUGERIDA_PARCIAL`, `NO_SUGERIDA`, `SIN_SYLLABUS`) con las razones. | Decide el consejo o comité de facultad, no el sistema. |
 | Se comparan **contenidos** (80 %) y nombre (20 %), más créditos, nota y antigüedad. | Son los criterios que repiten los reglamentos revisados: contenido, intensidad/créditos y notas. |
-| El sílabo guarda **versión y vigencia**, y el historial apunta a la versión que se cursó. | Un sílabo cambia con el tiempo; se compara lo que realmente se vio. |
+| El syllabus guarda **versión y vigencia**, y el historial apunta a la versión que se cursó. | Un syllabus cambia con el tiempo; se compara lo que realmente se vio. |
 | El permiso del estudiante tiene **alcance** (`historial`, `syllabus`, `homologacion`). | Cada uso de los datos necesita su consentimiento. |
 | La escala 0,0 a 5,0 con aprobación en 3,0 sigue como supuesto del proyecto. | Es la escala más común; se parametriza con `min_grade` por IES. |
 

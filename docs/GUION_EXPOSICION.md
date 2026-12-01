@@ -10,17 +10,17 @@ Antes de salir: `python scripts/ensayo_exposicion.py https://ypybm0azfg.execute-
 |---|---|---|---|
 | 0:00 | **1. Presentación** | «RFHA-IES conecta universidades sin centralizar los datos. Esto corre ahora en AWS.» | La barra superior: AWS, dirección y versión; el diagrama. |
 | 0:30 | **2. Preparar universidades** | «Dos universidades piden entrar, el administrador las aprueba y recibe una API Key que se muestra una sola vez. La de origen carga un estudiante.» | Los 5 eventos ✔ y el estado `PENDIENTE_APROBACION` → aprobada. |
-| 1:30 | **3. Sílabos** | «Cada universidad conserva su propio catálogo y sus propias reglas.» | Sílabo público con su versión. |
+| 1:30 | **3. Syllabus** | «Cada universidad conserva su propio catálogo y sus propias reglas.» | Syllabus público con su versión. |
 | 2:15 | **4. Consentimiento** | «El estudiante decide a quién autoriza, qué puede ver y por cuánto tiempo.» | El token (enmascarado) y la fecha de vencimiento. |
 | 3:00 | **5. Consulta federada** | «La universidad destino ve el historial sin tocar la base del origen.» | `X-Data-Source = Primary` y el evento de la bitácora. |
 | 4:00 | **6. Bloqueos** | «Sin permiso válido, nada pasa, y queda registrado.» | Los cinco 403 y los DENIED. |
-| 4:45 | **7. Homologación** | «Compara contenidos de sílabos y sugiere equivalencias. La decisión final es humana.» | Cálculo Diferencial: reconocimiento total; Programación: no sugerida. |
+| 4:45 | **7. Homologación** | «Compara contenidos de syllabus y sugiere equivalencias. La decisión final es humana.» | Cálculo Diferencial: reconocimiento total; Programación: no sugerida. |
 | 5:45 | **8. Caída de un nodo** | «Simulamos que el origen se cae. La consulta no falla.» | `X-Data-Source = Replica`, mismos datos, milisegundos. |
 | 6:45 | **9. Revocación** | «El estudiante retira el permiso y se bloquea al instante.» | Mismo token: antes 200, ahora 403. |
 | 7:30 | **10. Auditoría y resumen** | «Todo quedó registrado. Esto resume lo que acabamos de ver.» | La tabla de resumen y la de propiedades de sistemas distribuidos y TGS. |
 | 8:30 | Cierre | Una frase sobre qué aprendimos. | Margen de 1:30 para preguntas. |
 
-**Si voy atrasado:** recorta primero el paso 3 (Sílabos) y el 7 (Homologación) con **S**; después muestra solo el resumen del paso 6. Los pasos 2, 4, 5, 8, 9 y 10 no se recortan.
+**Si voy atrasado:** recorta primero el paso 3 (Syllabus) y el 7 (Homologación) con **S**; después muestra solo el resumen del paso 6. Los pasos 2, 4, 5, 8, 9 y 10 no se recortan.
 
 **Si un profesor pide ver un módulo al azar:** abre su pantalla desde el menú de inicio y pulsa **Cargar ejemplo válido** (la primera vez tarda unos segundos en crear los datos). Después pulsa el botón principal de esa pantalla. Detalle por módulo en `docs/MODULO_EXPOSICION.md`.
 
@@ -39,7 +39,7 @@ Antes de salir: `python scripts/ensayo_exposicion.py https://ypybm0azfg.execute-
 2. **¿Qué pasa si se cae un nodo?** La consulta pasa a la réplica (paso 8), con los mismos datos y la firma verificada; queda anotado en la bitácora.
 3. **¿Cómo se garantiza que el estudiante dio permiso?** Con un token firmado (JWT) emitido solo tras autenticarse, para una sola universidad, con vencimiento de 24 h y alcance limitado.
 4. **¿Qué pasa si revoca?** El identificador del token queda en una lista de revocados que se revisa en cada consulta; el efecto es inmediato (paso 9).
-5. **¿Los datos son reales?** No. Son sintéticos (nombres, notas y sílabos de demostración); los sílabos están marcados `synthetic`.
+5. **¿Los datos son reales?** No. Son sintéticos (nombres, notas y syllabus de demostración); los syllabus están marcados `synthetic`.
 6. **¿La homologación es automática?** Es una **sugerencia** por coincidencia de contenidos (80 % temas, 20 % nombre) con reglas de cada universidad; decide una persona. No usa IA.
 7. **¿Qué ley respalda esto?** La homologación y los créditos se apoyan en la Ley 30 de 1992 y el Decreto 1330 de 2019 (48 horas por crédito). El tratamiento de datos personales se rige por la Ley 1581 de 2012 (su aplicación detallada no está verificada en este proyecto).
 8. **¿Cuánto cuesta?** USD 0: AWS Free Tier (Lambda, API Gateway y DynamoDB bajo demanda).

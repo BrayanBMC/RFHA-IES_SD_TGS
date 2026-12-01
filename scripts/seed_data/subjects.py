@@ -1,7 +1,7 @@
 """Pool de asignaturas SINTÉTICAS para generar los planes de estudio de los datos de prueba.
 
 Cada entrada: clave -> (nombre, área, créditos base, temas separados por «;»).
-El contenido es de ejemplo y no representa el sílabo oficial de ninguna universidad.
+El contenido es de ejemplo y no representa el syllabus oficial de ninguna universidad.
 """
 
 AREAS = {

@@ -71,6 +71,7 @@
           <li>Token dirigido a tu universidad y no revocado.</li>
           <li>Token del mismo estudiante que consultas.</li>
           <li>Historial encontrado y con la firma íntegra.</li>
+          <li>Plan de estudios: se cruza con el catálogo de syllabus de la universidad de origen para mostrar también las materias pendientes.</li>
         </ol>
       </section>
     </div>
@@ -97,6 +98,20 @@
             <tbody id="courses-body"></tbody>
           </table>
         </div>
+
+        <section aria-labelledby="plan-title" id="plan" hidden>
+          <h3 id="plan-title">Plan de estudios completo (syllabus)</h3>
+          <p class="hint" id="plan-summary"></p>
+          <progress id="plan-progress" max="100" value="0" aria-label="Avance del plan de estudios"></progress>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Todas las materias del plan: vistas y pendientes</caption>
+              <thead><tr><th scope="col">Sem. plan</th><th scope="col">Código</th><th scope="col">Asignatura</th><th scope="col" class="num">Créditos</th><th scope="col">Estado</th><th scope="col" class="num">Nota</th><th scope="col">Cursada en</th><th scope="col">Syllabus</th></tr></thead>
+              <tbody id="plan-body"></tbody>
+            </table>
+          </div>
+          <div id="syllabus-detail" class="syllabus-detail" hidden tabindex="-1"></div>
+        </section>
       </div>
     </section>
   </main>

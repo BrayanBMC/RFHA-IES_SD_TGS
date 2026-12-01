@@ -1,6 +1,6 @@
-# Datos de prueba de sílabos y homologación
+# Datos de prueba de syllabus y homologación
 
-Todo es **sintético** (`synthetic: true`). Los nombres de universidades son los de los nodos de ejemplo del proyecto, pero **el contenido de los sílabos es inventado y no es información oficial de ninguna de ellas**. Los estudiantes, cédulas y notas son ficticios. La bibliografía son libros de texto conocidos asignados a cada área como sugerencia, no el listado oficial de ninguna universidad.
+Todo es **sintético** (`synthetic: true`). Los nombres de universidades son los de los nodos de ejemplo del proyecto, pero **el contenido de los syllabus es inventado y no es información oficial de ninguna de ellas**. Los estudiantes, cédulas y notas son ficticios. La bibliografía son libros de texto conocidos asignados a cada área como sugerencia, no el listado oficial de ninguna universidad.
 
 ## 1. Cómo cargarlos
 
@@ -11,13 +11,13 @@ Todo es **sintético** (`synthetic: true`). Los nombres de universidades son los
 ```
 
 - **Idempotente:** se puede repetir; actualiza en vez de duplicar (upsert por código y versión).
-- **Por lotes:** 50 sílabos y 20 estudiantes por petición. Muestra los conteos al final.
+- **Por lotes:** 50 syllabus y 20 estudiantes por petición. Muestra los conteos al final.
 - **Local:** la app guarda en memoria; si ya registraste las universidades, reinicia la app antes de volver a cargar.
 - Los datos se **generan de forma determinista** desde `scripts/seed_data/` (`subjects.py` con el contenido de cada materia, `programs.py` con universidades, programas y reglas, `builder.py` con el generador). Las pruebas `tests/test_seed_data.py` validan todo.
 
 ## 2. Qué contiene
 
-| Universidad | Programas | Sílabos | Con dos versiones |
+| Universidad | Programas | Syllabus | Con dos versiones |
 |---|---|---|---|
 | Universidad Distrital (`UD`) | Ingeniería en Telemática · Ingeniería Industrial | 87 | 7 |
 | Universidad Nacional (`UN`) | Ingeniería de Sistemas y Computación · Estadística | 91 | 11 |
@@ -26,7 +26,7 @@ Todo es **sintético** (`synthetic: true`). Los nombres de universidades son los
 | **Total** | **8 programas** | **357** | **37** |
 
 - **Plan completo por programa:** 8 semestres × 5 asignaturas (40), entre 100 y 150 créditos. Códigos como `TEL-301` (programa, semestre, posición).
-- **Cada sílabo** trae código, nombre, facultad, programa, semestre, tipo (obligatoria, electiva, institucional), créditos, horas directas e independientes (suman créditos × 48), prerrequisitos, descripción, resultados de aprendizaje, unidades con sus temas, metodología, evaluación (suma 100 %), bibliografía, modalidad, versión y vigencia.
+- **Cada syllabus** trae código, nombre, facultad, programa, semestre, tipo (obligatoria, electiva, institucional), créditos, horas directas e independientes (suman créditos × 48), prerrequisitos, descripción, resultados de aprendizaje, unidades con sus temas, metodología, evaluación (suma 100 %), bibliografía, modalidad, versión y vigencia.
 - **Materias comunes entre universidades** (Cálculo, Álgebra Lineal, Física, Programación, Bases de Datos, Estadística, Contabilidad, etc.): cada universidad dicta la misma materia con más o menos temas propios (UD completa, UN con un tema menos, PUJ con dos, UA con tres) y algunas con créditos distintos. Eso produce coincidencias altas, medias y bajas.
 - **Versiones:** 37 asignaturas tienen versión 1 (2018–2023, con menos temas) y versión 2 (desde 2024). Los historiales apuntan a la versión que el estudiante cursó.
 
@@ -41,7 +41,7 @@ Todo es **sintético** (`synthetic: true`). Los nombres de universidades son los
 
 ## 3. Estudiantes (13 fijos y los aleatorios de un clic)
 
-**Estudiantes nuevos al azar:** en `/panel-nodo`, con la API Key de una universidad que tenga sílabos publicados, el botón **«Generar y sincronizar estudiantes aleatorios»** crea de 1 a 10 estudiantes **nuevos en cada clic**: nombre, documento, código y clave al azar, un programa de esa universidad, entre 1 y 8 semestres cursados, las materias de esos semestres con la **versión del sílabo vigente el año en que se cursaron**, notas entre 3,0 y 4,9, algunas reprobadas o retiradas y, si siguen activos, el semestre siguiente en curso. La tabla de resultado muestra el documento y la clave para entrar al portal. Un estudiante graduado cursó todos los semestres del programa.
+**Estudiantes nuevos al azar:** en `/panel-nodo`, con la API Key de una universidad que tenga syllabus publicados, el botón **«Generar y sincronizar estudiantes aleatorios»** crea de 1 a 10 estudiantes **nuevos en cada clic**: nombre, documento, código y clave al azar, un programa de esa universidad, entre 1 y 8 semestres cursados, las materias de esos semestres con la **versión del syllabus vigente el año en que se cursaron**, notas entre 3,0 y 4,9, algunas reprobadas o retiradas y, si siguen activos, el semestre siguiente en curso. La tabla de resultado muestra el documento y la clave para entrar al portal. Un estudiante graduado cursó todos los semestres del programa.
 
 **Los 13 estudiantes fijos (sembrados):**
 
@@ -84,7 +84,7 @@ Resultados con la fecha de 2026 y las reglas de la tabla anterior. Se comprueban
 | 11 | Iván (UA) → UN | **Notas bajas** frente a nota mínima de 3,5 | 10 | 1 | 1 | 8 | 2 |
 | 12 | Mateo (UN) → UA | **Ninguna** materia alcanza la nota mínima de UA (3,5) | 25 | 0 | 2 | 23 | 0 |
 
-Las cifras salen del mismo motor que usa la API (`src/app/syllabus.py`). Si cambias los datos o las reglas, vuelven a calcularse; la prueba `tests/test_hu11_14_syllabus.py` fija el comportamiento por regla (créditos, nota, antigüedad, sin sílabo, materia repetida).
+Las cifras salen del mismo motor que usa la API (`src/app/syllabus.py`). Si cambias los datos o las reglas, vuelven a calcularse; la prueba `tests/test_hu11_14_syllabus.py` fija el comportamiento por regla (créditos, nota, antigüedad, sin syllabus, materia repetida).
 
 ## 5. Estados del consentimiento
 
@@ -92,10 +92,10 @@ Las cifras salen del mismo motor que usa la API (`src/app/syllabus.py`). Si camb
 |---|---|
 | **Vigente** | En `/portal-estudiante`, genera una autorización y úsala en `/consulta` o `/homologacion`. |
 | **Revocado** | Revoca esa autorización en el portal y repite la consulta: 403 «revocado». |
-| **Sin el alcance** | Genera la autorización sin marcar «sílabos» o «homologación»: `/homologacion` responde 403 «no autorizó el alcance». |
+| **Sin el alcance** | Genera la autorización sin marcar «syllabus» o «homologación»: `/homologacion` responde 403 «no autorizó el alcance». |
 | **Expirado** | No se puede esperar 24 horas en una demostración; está cubierto por las pruebas (`test_token_expirado_devuelve_403`, `test_verify_token_rechaza_un_token_expirado`). |
 
 ## 6. Límites conocidos de los datos
 - Un estudiante (cédula) tiene un solo historial: no hay dos registros con la misma cédula en nodos distintos (el portal toma el primero que coincide). La «transferencia» se representa con una estudiante **retirada** en su universidad de origen.
 - Las materias **retiradas** se guardan con `withdrawn: true` y estado `RETIRADA`; no cuentan como aprobadas ni reprobadas.
-- Los sílabos de universidades reales no se cargaron: no fue posible ni apropiado presentar contenido inventado como oficial.
+- Los syllabus de universidades reales no se cargaron: no fue posible ni apropiado presentar contenido inventado como oficial.

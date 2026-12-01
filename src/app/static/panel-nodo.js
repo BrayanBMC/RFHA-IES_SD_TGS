@@ -106,7 +106,7 @@ $("#sync-form").addEventListener("submit", async (event) => {
   }
 });
 
-// ---- Estudiantes aleatorios a partir del catálogo de sílabos de la universidad (un clic, siempre nuevos) ----
+// ---- Estudiantes aleatorios a partir del catálogo de syllabus de la universidad (un clic, siempre nuevos) ----
 
 // Agrupa el catálogo por programa y, dentro de cada uno, por código de asignatura (con todas sus versiones).
 function groupByProgram(syllabi) {
@@ -120,7 +120,7 @@ function groupByProgram(syllabi) {
   return programs;
 }
 
-// La versión del sílabo que regía el año en que se cursó la materia.
+// La versión del syllabus que regía el año en que se cursó la materia.
 function versionForYear(versions, year) {
   const inForce = versions.find((v) => v.valid_from <= year && (v.valid_until === null || year <= v.valid_until));
   return inForce || versions.reduce((a, b) => (b.version > a.version ? b : a));
@@ -197,8 +197,8 @@ $("#btn-random").addEventListener("click", async () => {
   if (catalog.status !== 200 || !catalog.data.syllabi?.length) {
     setBusy(button, false, "", label);
     setMessage("#sync-error", catalog.status === 403 ? "API Key incorrecta o nodo no activo."
-      : catalog.status === 200 ? "Tu universidad aún no tiene sílabos publicados: cárgalos primero (scripts/seed_syllabus.py)."
-      : errorText(catalog, "No se pudo leer el catálogo de sílabos."));
+      : catalog.status === 200 ? "Tu universidad aún no tiene syllabus publicados: cárgalos primero (scripts/seed_syllabus.py)."
+      : errorText(catalog, "No se pudo leer el catálogo de syllabus."));
     return;
   }
 

@@ -12,16 +12,17 @@ Sacado del código real (`src/app/routers/` y `src/app/main.py`). Roles: **Admin
 | 6 | Cambiar estado del nodo | `PATCH /api/v1/admin/nodes/{id}/status` | Admin | `ACTIVO` o `DEGRADADO` | 403 · 404 |
 | 7 | Reportes PDF | `GET /api/v1/admin/reports/network-summary` | Admin | Tipos: general, auditoría, resiliencia, nodos | 403 · 422 |
 | 8 | Sincronizar historiales (HU-03) | `POST /api/v1/node/sync-records` | IES | Escribe en primario y réplica; calcula la firma digital; el dueño sale de la API Key | 403 · 422 · 409 conflicto |
-| 9 | Publicar sílabos (HU-11, HU-12) | `POST /api/v1/node/syllabus` | IES | Horas = créditos × 48; evaluación suma 100 %; versiones | 403 · 422 |
-| 10 | Catálogo propio de sílabos | `GET /api/v1/node/syllabus` | IES | Resumen de todas las versiones | 403 |
+| 9 | Publicar syllabus (HU-11, HU-12) | `POST /api/v1/node/syllabus` | IES | Horas = créditos × 48; evaluación suma 100 %; versiones | 403 · 422 |
+| 10 | Catálogo propio de syllabus | `GET /api/v1/node/syllabus` | IES | Resumen de todas las versiones | 403 |
 | 11 | Reglas de homologación de la IES (HU-14) | `PUT /api/v1/node/homologation-rules` | IES | Umbrales, tolerancia de créditos, nota mínima, antigüedad | 403 · 422 |
-| 12 | Sílabo público | `GET /api/v1/syllabus/{nodo}/{código}` | Público | Sin versión devuelve la vigente | 404 |
+| 12 | Syllabus público | `GET /api/v1/syllabus/{nodo}/{código}` | Público | Sin versión devuelve la vigente | 404 |
 | 13 | Autenticar y emitir token de consentimiento (HU-04) | `POST /api/v1/student/auth-token` | Estudiante | JWT HS256 de 24 h para UNA universidad destino; alcance `historial`, `syllabus`, `homologacion` | 401 clave incorrecta · 404 destino inactivo · 429 bloqueada 15 min tras 5 fallos |
 | 14 | Listar permisos del estudiante (HU-05) | `POST /api/v1/student/tokens/list` | Estudiante | Estado ACTIVO, EXPIRADO o REVOCADO | 401 · 429 |
 | 15 | Revocar permiso (HU-05) | `POST /api/v1/student/tokens/{jti}/revoke` | Estudiante | Inmediato; idempotente | 401 · 404 |
 | 16 | Consulta federada del historial (HU-06 a HU-08) | `GET /api/v1/federated/academic-history/{id}` | IES | Valida API Key, token, audiencia, revocación y estudiante; lee primario (2 s) o réplica; verifica la firma | 403 · 404 · 500 integridad |
-| 17 | Sílabos del estudiante (HU-13) | `GET /api/v1/federated/syllabus/{id}` | IES | Exige alcance `syllabus` | 403 · 404 |
+| 17 | Syllabus del estudiante (HU-13) | `GET /api/v1/federated/syllabus/{id}` | IES | Exige alcance `syllabus` | 403 · 404 |
 | 18 | Sugerencia de homologación (HU-14) | `GET /api/v1/federated/homologation/{id}` | IES | Exige alcance `homologacion`; 80 % temas + 20 % nombre; reglas de la IES que consulta | 403 · 404 |
+| 18b | Plan de estudios completo del estudiante | `GET /api/v1/federated/curriculum/{id}` | IES | Cruza el historial con el catálogo de syllabus vigente del programa del estudiante: materias aprobadas, en curso, reprobadas, retiradas y **pendientes**; créditos y avance; las cursadas que ya no están en el plan salen aparte. Alcance `historial`. | 403 · 404 |
 | 19 | Bitácora de auditoría (HU-09) | `GET /api/v1/audit/logs` | Admin o IES | Admin ve todo; la IES solo donde participa; solo anexar | 403 · 422 |
 | 20 | Pantallas web | `/`, `/registro-nodo`, `/admin`, `/panel-nodo`, `/portal-estudiante`, `/consulta`, `/auditoria`, `/reportes`, `/homologacion` | Todos | HTML estático con política de seguridad estricta | — |
 | 21 | Modo Exposición | `/exposicion` | Todos | Guía de demostración paso a paso; ver `MODULO_EXPOSICION.md` | — |

@@ -1,10 +1,12 @@
 "use strict";
-/* Botón «Cargar ejemplo válido» de cada módulo. Cada clic deja el módulo listo con datos que sí funcionan.
-   Usa llamadas reales a la API: crea (una sola vez por pestaña) dos universidades «DEMO-…» aprobadas, un estudiante
-   y dos catálogos de sílabos, y rellena los campos de la pantalla. Requiere datos.js cargado antes. */
+/* Botón «Cargar ejemplo válido» de cada módulo. Cada clic deja el módulo listo con datos que sí funcionan y elegidos al azar.
+   Usa llamadas reales a la API: crea (una sola vez por pestaña) dos universidades «DEMO-…» aprobadas, un plan de estudios
+   (syllabus de 12 materias en 4 semestres) y varios estudiantes en distintos semestres; después cada clic elige uno al azar.
+   Requiere datos.js cargado antes. */
 (function () {
   const BASE = location.origin;
-  const CLAVE_ESCENA = "rfha_escena_ejemplo";
+  const CLAVE_ESCENA = "rfha_escena_ejemplo_v2";
+  const ALUMNOS_POR_ESCENA = 7;
   const $ = (selector) => document.querySelector(selector);
   const pausa = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const cabecera = (nodo) => ({ "X-Node-API-Key": nodo.key });
@@ -27,10 +29,12 @@
     return respuesta.data;
   }
 
-  async function emitirToken(escena, alcances = ["historial", "syllabus", "homologacion"]) {
-    const cuerpo = { document_number: escena.student.doc, password: escena.student.pwd, target_node_id: escena.b.id, scopes: alcances };
+  async function emitirToken(escena, alumno, alcances = ["historial", "syllabus", "homologacion"]) {
+    const cuerpo = { document_number: alumno.doc, password: alumno.pwd, target_node_id: escena.b.id, scopes: alcances };
     return exigir(await http("POST", "/api/v1/student/auth-token", { body: cuerpo }), 201, "Emitir el token del estudiante").student_auth_token;
   }
+
+  const historialDe = (alumno) => `/api/v1/federated/academic-history/${alumno.id}`;
 
   async function crearEscena() {
     const escena = nuevaEscena();
@@ -39,16 +43,15 @@
       nodo.id = exigir(await http("POST", "/api/v1/nodes/register", { body: registro }), 201, "Registrar la universidad").node_id;
       nodo.key = exigir(await http("POST", `/exposicion/api/approve/${nodo.id}`), 200, "Aprobar la universidad").api_key;
     }
-    const sincronizar = { records: [estudianteDemo(escena.student)] };
-    exigir(await http("POST", "/api/v1/node/sync-records", { headers: cabecera(escena.a), body: sincronizar }), 200, "Cargar el historial");
     const catalogo = catalogos();
-    exigir(await http("POST", "/api/v1/node/syllabus", { headers: cabecera(escena.a), body: { syllabi: catalogo.origen } }), 200, "Publicar los sílabos del origen");
-    exigir(await http("POST", "/api/v1/node/syllabus", { headers: cabecera(escena.b), body: { syllabi: catalogo.destino } }), 200, "Publicar los sílabos del destino");
-    // Deja una consulta aceptada y una bloqueada para que la bitácora tenga eventos que mostrar.
-    const token = await emitirToken(escena);
-    const historial = `/api/v1/federated/academic-history/${escena.student.id}`;
-    await http("GET", historial, { headers: { ...cabecera(escena.b), "X-Student-Consent-Token": token } });
-    await http("GET", historial, { headers: cabecera(escena.b) });
+    exigir(await http("POST", "/api/v1/node/syllabus", { headers: cabecera(escena.a), body: { syllabi: catalogo.origen } }), 200, "Publicar el syllabus del origen");
+    exigir(await http("POST", "/api/v1/node/syllabus", { headers: cabecera(escena.b), body: { syllabi: catalogo.destino } }), 200, "Publicar el syllabus del destino");
+    const registros = [estudianteDemo(escena.student), ...estudiantesAleatorios(ALUMNOS_POR_ESCENA, catalogo.origen)];
+    exigir(await http("POST", "/api/v1/node/sync-records", { headers: cabecera(escena.a), body: { records: registros } }), 200, "Cargar los historiales");
+    escena.alumnos = registros.map((r) => ({
+      id: r.student_id, doc: r.document_number, pwd: r.password, name: r.full_name, semestre: semestreAlcanzado(r),
+      aprobadas: r.courses.filter((c) => c.grade !== null && c.grade >= 3).length,
+    }));
     return escena;
   }
 
@@ -62,6 +65,9 @@
     sessionStorage.setItem(CLAVE_ESCENA, JSON.stringify(nueva));
     return nueva;
   }
+
+  const alumnoAlAzar = (datos, condicion = () => true) => azar(datos.alumnos.filter(condicion));
+  const describir = (alumno) => `${alumno.name} (semestre ${alumno.semestre} del plan, ${alumno.aprobadas} materias aprobadas)`;
 
   async function claveAdmin() {
     const respuesta = await http("GET", "/exposicion/api/ejemplo/clave-admin");
@@ -77,86 +83,107 @@
   }
 
   const SIN_CLAVE = "Escribe la clave de administrador (el servidor no la entregó) y continúa.";
+  const TIPOS = ["Andina", "del Pacífico", "Central", "del Caribe", "Politécnica", "Tecnológica", "del Oriente", "Nacional"];
+
+  function universidadAlAzar() {
+    const codigo = Math.random().toString(36).slice(2, 7).replace(/[^a-z0-9]/g, "x").padEnd(5, "x");
+    return { codigo, nombre: `DEMO-${codigo} Universidad ${azar(TIPOS)} de Ejemplo`, dominio: `demo-${codigo}.example.com`, nit: `${digitos(9)}-${digitos(1)}` };
+  }
 
   // Qué hace el botón en cada módulo. «ancla» es el botón principal junto al cual se coloca.
   const MODULOS = {
     "/registro-nodo": {
       ancla: "#btn-submit",
       aplicar: async () => {
-        const codigo = Math.random().toString(36).slice(2, 7).replace(/[^a-z0-9]/g, "x");
-        poner("#nit", `${digitos(9)}-${digitos(1)}`);
-        poner("#name", `DEMO-${codigo} Universidad de Ejemplo`);
-        poner("#domain", `demo-${codigo}.example.com`);
-        poner("#contact_email", `contacto@demo-${codigo}.example.com`);
-        return "Ejemplo válido cargado. Pulsa «Solicitar registro» para enviarlo.";
+        const u = universidadAlAzar();
+        poner("#nit", u.nit);
+        poner("#name", u.nombre);
+        poner("#domain", u.dominio);
+        poner("#contact_email", `contacto@${u.dominio}`);
+        return `Ejemplo válido cargado: «${u.nombre}». Pulsa «Solicitar registro» para enviarlo.`;
       },
     },
     "/admin": {
       ancla: "#btn-load",
       aplicar: async () => {
-        const nodo = nuevaEscena().a;
-        const registro = { nit: nodo.nit, name: nodo.name, domain: nodo.domain, contact_email: nodo.email };
-        exigir(await http("POST", "/api/v1/nodes/register", { body: registro }), 201, "Registrar una universidad de ejemplo");
+        const pendientes = [];
+        for (let i = 0; i < 3; i++) {
+          const u = universidadAlAzar();
+          const registro = { nit: u.nit, name: u.nombre, domain: u.dominio, contact_email: `contacto@${u.dominio}` };
+          exigir(await http("POST", "/api/v1/nodes/register", { body: registro }), 201, "Registrar una universidad de ejemplo");
+          pendientes.push(u.nombre);
+        }
         const clave = await claveAdmin();
         poner("#status-filter", "PENDIENTE_APROBACION");
-        if (!clave) return `Se registró «${nodo.name}» como pendiente. ${SIN_CLAVE}`;
+        if (!clave) return `Se registraron ${pendientes.length} universidades pendientes. ${SIN_CLAVE}`;
         poner("#admin-key", clave);
         $("#btn-load").click();
-        return `Se registró «${nodo.name}» como pendiente y se cargó la lista. Pulsa «Aprobar» en su fila para emitir su API Key.`;
+        return `Se registraron ${pendientes.length} universidades pendientes y se cargó la lista. Pulsa «Aprobar» en cualquiera para emitir su API Key.`;
       },
     },
     "/panel-nodo": {
       boton: "#btn-example",
       aplicar: async () => {
         const datos = await escena();
+        const estudiantes = estudiantesAleatorios(5, catalogos().origen);
         poner("#api-key", datos.a.key);
-        poner("#records-json", JSON.stringify([estudianteDemo(nuevaEscena().student)], null, 2));
-        return `Cargados la API Key de «${datos.a.name}» y un estudiante nuevo. Pulsa «Sincronizar historiales» (o genera estudiantes aleatorios).`;
+        poner("#records-json", JSON.stringify(estudiantes, null, 2));
+        const semestres = estudiantes.map(semestreAlcanzado).sort().join(", ");
+        return `Cargados la API Key de «${datos.a.name}» y 5 estudiantes nuevos al azar (semestres ${semestres}). Pulsa «Sincronizar historiales».`;
       },
     },
     "/portal-estudiante": {
       ancla: "#btn-login",
       aplicar: async () => {
         const datos = await escena();
-        poner("#document_number", datos.student.doc);
-        poner("#password", datos.student.pwd);
+        const alumno = alumnoAlAzar(datos);
+        poner("#document_number", alumno.doc);
+        poner("#password", alumno.pwd);
         $("#login-form").requestSubmit();
         const destino = $("#target");
         for (let intento = 0; intento < 40 && ![...destino.options].some((o) => o.value === datos.b.id); intento++) await pausa(250);
-        if (![...destino.options].some((o) => o.value === datos.b.id)) return "Se cargó el estudiante de ejemplo; elige la universidad destino y genera la autorización.";
+        if (![...destino.options].some((o) => o.value === datos.b.id)) return `Se cargó ${describir(alumno)}; elige la universidad destino y genera la autorización.`;
         destino.value = datos.b.id;
         ["#scope-syllabus", "#scope-homologacion"].forEach((selector) => { $(selector).checked = true; });
-        return `Sesión iniciada con ${datos.student.name}. La universidad destino ya está elegida: pulsa «Generar autorización».`;
+        return `Sesión iniciada con ${describir(alumno)}. La universidad destino ya está elegida: pulsa «Generar autorización».`;
       },
     },
     "/consulta": {
       ancla: "#btn-query",
       aplicar: async () => {
         const datos = await escena();
+        const alumno = alumnoAlAzar(datos);
         poner("#api-key", datos.b.key);
-        poner("#student-id", datos.student.id);
-        poner("#token", await emitirToken(datos));
-        return "Ejemplo válido cargado (universidad destino, estudiante y token). Pulsa «Consultar historial».";
+        poner("#student-id", alumno.id);
+        poner("#token", await emitirToken(datos, alumno));
+        return `Ejemplo válido cargado: ${describir(alumno)}. Pulsa «Consultar historial»: verás sus materias vistas y las que le faltan.`;
       },
     },
     "/homologacion": {
       ancla: "#btn-hom",
       aplicar: async () => {
         const datos = await escena();
+        const alumno = alumnoAlAzar(datos, (a) => a.aprobadas > 0);
         poner("#api-key", datos.b.key);
-        poner("#student-id", datos.student.id);
-        poner("#token", await emitirToken(datos));
-        return "Ejemplo válido cargado. Pulsa «Sugerir homologación»: Cálculo Diferencial debe salir como reconocimiento total.";
+        poner("#student-id", alumno.id);
+        poner("#token", await emitirToken(datos, alumno));
+        return `Ejemplo válido cargado: ${describir(alumno)}. Pulsa «Sugerir homologación».`;
       },
     },
     "/auditoria": {
       ancla: "#btn-load",
       aplicar: async () => {
         const datos = await escena();
+        for (const alumno of [alumnoAlAzar(datos), alumnoAlAzar(datos), alumnoAlAzar(datos)]) {
+          const token = await emitirToken(datos, alumno);
+          await http("GET", historialDe(alumno), { headers: { ...cabecera(datos.b), "X-Student-Consent-Token": token } });
+          await http("GET", `/api/v1/federated/curriculum/${alumno.id}`, { headers: { ...cabecera(datos.b), "X-Student-Consent-Token": token } });
+        }
+        await http("GET", historialDe(alumnoAlAzar(datos)), { headers: cabecera(datos.b) }); // sin token: queda bloqueada
         poner("#cred-type", "node");
         poner("#cred-value", datos.b.key);
         $("#btn-load").click();
-        return "Bitácora de la universidad destino de ejemplo cargada (tiene consultas aceptadas y bloqueadas).";
+        return "Se hicieron consultas de varios estudiantes al azar (y un intento bloqueado) y se cargó la bitácora de la universidad destino de ejemplo.";
       },
     },
     "/reportes": {
@@ -165,8 +192,8 @@
         const clave = await claveAdmin();
         if (!clave) return SIN_CLAVE;
         poner("#admin-key", clave);
-        poner("#report-type", "general");
-        return "Ejemplo válido cargado. Pulsa «Generar y Descargar Reporte PDF».";
+        poner("#report-type", azar(["general", "auditoria", "resiliencia", "nodos"]));
+        return "Ejemplo válido cargado (tipo de reporte al azar). Pulsa «Generar y Descargar Reporte PDF».";
       },
     },
   };
@@ -194,7 +221,7 @@
     boton.addEventListener("click", async () => {
       boton.disabled = true;
       estado.className = "hint";
-      estado.textContent = "Preparando el ejemplo (la primera vez crea universidades, un estudiante y sílabos de demostración; tarda unos segundos)…";
+      estado.textContent = "Preparando el ejemplo (la primera vez crea universidades, un plan de estudios y varios estudiantes de demostración; tarda unos segundos)…";
       try {
         estado.textContent = await modulo.aplicar();
       } catch (error) {

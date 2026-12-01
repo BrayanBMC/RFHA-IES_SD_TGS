@@ -142,7 +142,7 @@ def test_el_panel_tiene_el_boton_de_estudiantes_aleatorios(api):
 
 
 def test_la_api_acepta_el_formato_que_genera_el_boton(api, stores, active_node):
-    """Mismo formato que arma panel-nodo.js: versión de sílabo, materia retirada, reprobada y en curso."""
+    """Mismo formato que arma panel-nodo.js: versión de syllabus, materia retirada, reprobada y en curso."""
     node_id, key = active_node
     record = {
         "student_id": "20241234567", "document_number": "1099887766", "full_name": "Ana Prueba Aleatoria",

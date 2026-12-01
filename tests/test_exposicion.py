@@ -124,7 +124,7 @@ def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(a
     script = (
         (STATIC_DIR / "datos.js").read_text(encoding="utf-8")
         + '\nconst est = {id: "91234567890", doc: "8123456789", pwd: "Demo-abcde-2026", name: "Estudiante Demo ABCDE"};'
-        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), estudiante: estudianteDemo(est)}));"
+        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), estudiante: estudianteDemo(est), alumnos: estudiantesAleatorios(40)}));"
     )
     file = tmp_path / "datos.js"
     file.write_text(script, encoding="utf-8")
@@ -147,6 +147,25 @@ def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(a
     assert api.post("/api/v1/node/syllabus", headers=key_b, json={"syllabi": data["catalogos"]["destino"]}).status_code == 200
     reglas = {"min_similarity": 0.6, "partial_similarity": 0.35, "credit_tolerance": 1, "min_grade": 3.0, "max_age_years": 10}
     assert api.put("/api/v1/node/homologation-rules", headers=key_b, json=reglas).status_code == 200
+
+    # estudiantes al azar en distintos semestres: válidos, y cada uno con su plan de estudios completo (vistas y pendientes)
+    alumnos = data["alumnos"]
+    SyncRequest(records=alumnos)
+    assert api.post("/api/v1/node/sync-records", headers=key_a, json={"records": alumnos}).status_code == 200
+    semestre_de = {s["code"]: s["semester"] for s in data["catalogos"]["origen"]}
+    assert len(semestre_de) == 12 and set(semestre_de.values()) == {1, 2, 3, 4}
+    por_tipo = {}
+    for alumno in alumnos:
+        nivel = max(semestre_de[c["code"]] for c in alumno["courses"])
+        por_tipo.setdefault((nivel, alumno["academic_status"]), alumno)
+    assert set(por_tipo) == {(1, "ACTIVO"), (2, "ACTIVO"), (3, "ACTIVO"), (4, "ACTIVO"), (4, "GRADUADO")}
+    for (nivel, estado), alumno in por_tipo.items():
+        acceso = {"document_number": alumno["document_number"], "password": alumno["password"]}
+        permiso = api.post("/api/v1/student/auth-token", json={**acceso, "target_node_id": destino}).json()["student_auth_token"]
+        plan = api.get(f"/api/v1/federated/curriculum/{alumno['student_id']}", headers={**key_b, "X-Student-Consent-Token": permiso}).json()
+        assert plan["summary"]["plan_courses"] == 12 and sum(plan["summary"]["counts"].values()) == 12
+        assert plan["summary"]["counts"]["PENDIENTE"] == (0 if estado == "GRADUADO" else 3 * (4 - nivel)), (nivel, estado)
+        assert [c["plan_semester"] for c in plan["courses"]] == sorted(c["plan_semester"] for c in plan["courses"])
 
     credenciales = {"document_number": "8123456789", "password": "Demo-abcde-2026"}
     token = api.post("/api/v1/student/auth-token", json={**credenciales, "target_node_id": destino, "scopes": ["historial", "syllabus", "homologacion"]}).json()

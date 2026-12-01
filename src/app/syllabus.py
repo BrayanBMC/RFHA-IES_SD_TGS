@@ -1,4 +1,4 @@
-"""Comparación de sílabos y sugerencia de homologación (HU-14).
+"""Comparación de syllabus y sugerencia de homologación (HU-14).
 
 Método simple y explicable, sin IA: cuánto se parecen los temas (coeficiente de Jaccard sobre palabras
 significativas) más unas reglas parametrizables por cada IES. El resultado es una SUGERENCIA; decide una persona.
@@ -63,7 +63,7 @@ def evaluate(
     }
     if origin is None:
         return {**base, "decision": "SIN_SYLLABUS", "similarity": 0.0, "match": None,
-                "reasons": ["La materia no tiene sílabo publicado: no se puede comparar."]}
+                "reasons": ["La materia no tiene syllabus publicado: no se puede comparar."]}
 
     year = today_year or datetime.now(timezone.utc).year
     match, score = best_match(origin, catalog)
@@ -72,7 +72,7 @@ def evaluate(
 
     if match is None:
         return {**base, "decision": "NO_SUGERIDA", "similarity": 0.0, "match": None,
-                "reasons": ["El catálogo de la universidad destino no tiene sílabos vigentes."]}
+                "reasons": ["El catálogo de la universidad destino no tiene syllabus vigentes."]}
 
     gap = abs(origin["credits"] - match["credits"])
     if gap > rules.credit_tolerance:

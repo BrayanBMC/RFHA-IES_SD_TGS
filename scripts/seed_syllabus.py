@@ -1,4 +1,4 @@
-"""Siembra el catálogo de sílabos, las reglas de homologación y los historiales de prueba (HU-11 a HU-14).
+"""Siembra el catálogo de syllabus, las reglas de homologación y los historiales de prueba (HU-11 a HU-14).
 
 Usa la API de la app final, así que sirve igual en local y en AWS y es idempotente (upsert: se puede repetir).
 
@@ -91,10 +91,10 @@ def seed(base: str, keys: dict[str, str], catalog: dict, students: dict, rules: 
         for chunk in batches(catalog[ies["key"]], SYLLABUS_BATCH):
             status, body = call("POST", f"{base}/api/v1/node/syllabus", {"syllabi": chunk}, header)
             if status != 200:
-                sys.exit(f"{ies['key']}: error al publicar sílabos: {status} {body}")
+                sys.exit(f"{ies['key']}: error al publicar syllabus: {status} {body}")
             created += body["created"]
             updated += body["updated"]
-        print(f"{ies['key']}: sílabos nuevos {created}, actualizados {updated}")
+        print(f"{ies['key']}: syllabus nuevos {created}, actualizados {updated}")
 
         status, body = call("PUT", f"{base}/api/v1/node/homologation-rules", rules[ies["key"]], header)
         if status != 200:
@@ -111,7 +111,7 @@ def seed(base: str, keys: dict[str, str], catalog: dict, students: dict, rules: 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Siembra sílabos y estudiantes de prueba")
+    parser = argparse.ArgumentParser(description="Siembra syllabus y estudiantes de prueba")
     parser.add_argument("--target", choices=["local", "aws"], default="local")
     parser.add_argument("--base-url", help="sobrescribe la dirección de la app")
     parser.add_argument("--dry-run", action="store_true", help="solo valida y cuenta, sin llamar a la app")
@@ -119,7 +119,7 @@ def main() -> int:
 
     catalog, students, rules = build_catalog(), build_students(), build_rules()
     total = sum(len(v) for v in catalog.values())
-    print(f"Catálogo: {total} sílabos en {len(catalog)} universidades · Estudiantes: {sum(len(v) for v in students.values())}")
+    print(f"Catálogo: {total} syllabus en {len(catalog)} universidades · Estudiantes: {sum(len(v) for v in students.values())}")
     if args.dry_run:
         from src.app.models import HomologationRules, Syllabus
 

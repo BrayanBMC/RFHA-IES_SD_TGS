@@ -28,7 +28,7 @@ const RUNNERS = {};
 
 // ---------------------------------------------------------------- datos de la corrida
 
-// Los datos de ejemplo (universidades, estudiante, sílabos) están en datos.js, que se carga antes que este archivo.
+// Los datos de ejemplo (universidades, estudiante, syllabus) están en datos.js, que se carga antes que este archivo.
 
 function nuevaCorrida() {
   S = { ...nuevaEscena(), token: null, jti: null, revocado: false, failoverMs: null, logs: [] };
@@ -163,7 +163,7 @@ RUNNERS.errores_registro = async () => {
     "El sistema rechazó cada caso con el código HTTP que corresponde: datos mal formados, universidad repetida, aprobación doble y accesos sin credencial válida.");
 };
 
-RUNNERS.silabos = async () => {
+RUNNERS.syllabus = async () => {
   const { origen: catalogoA, destino: catalogoB } = catalogos();
   const publicaA = await api("POST", "/api/v1/node/syllabus", { headers: claveNodo(S.a), body: { syllabi: catalogoA } });
   const publicaB = await api("POST", "/api/v1/node/syllabus", { headers: claveNodo(S.b), body: { syllabi: catalogoB } });
@@ -171,13 +171,13 @@ RUNNERS.silabos = async () => {
   const catalogo = await api("GET", "/api/v1/node/syllabus", { headers: claveNodo(S.a) });
   const publico = await api("GET", `/api/v1/syllabus/${S.a.id}/DEM-101`);
   const eventos = [
-    chk(publicaA, 200, `origen publicó ${publicaA.data.created} sílabos`), chk(publicaB, 200, `destino publicó ${publicaB.data.created} sílabos`),
+    chk(publicaA, 200, `origen publicó ${publicaA.data.created} syllabus`), chk(publicaB, 200, `destino publicó ${publicaB.data.created} syllabus`),
     chk(reglas, 200, "destino fijó sus reglas de homologación (60 % total, 35 % parcial)"),
-    chk(catalogo, 200, `catálogo propio del origen: ${catalogo.data.count} sílabos`),
-    chk(publico, 200, `sílabo público DEM-101, versión ${publico.data.version}`),
+    chk(catalogo, 200, `catálogo propio del origen: ${catalogo.data.count} syllabus`),
+    chk(publico, 200, `syllabus público DEM-101, versión ${publico.data.version}`),
   ];
-  return fin(eventos, `4 sílabos publicados y sílabo público «${publico.data.name}» versión ${publico.data.version}`,
-    "Cada universidad publicó su propio catálogo y la de destino definió sus reglas. El sílabo público se puede leer sin autenticación porque no contiene datos de estudiantes.");
+  return fin(eventos, `${publicaA.data.created + publicaB.data.created} syllabus publicados y syllabus público «${publico.data.name}» versión ${publico.data.version}`,
+    "Cada universidad publicó su propio catálogo y la de destino definió sus reglas. El syllabus público se puede leer sin autenticación porque no contiene datos de estudiantes.");
 };
 
 RUNNERS.consentimiento = async () => {
@@ -201,14 +201,20 @@ RUNNERS.clave_incorrecta = async () => {
 RUNNERS.consulta = async () => {
   await asegurarToken();
   const call = await historial(S.b);
+  const plan = await api("GET", `/api/v1/federated/curriculum/${S.student.id}`, { headers: conToken(S.b) });
+  const resumen = plan.data.summary || { counts: {}, plan_courses: 0, progress_percent: 0 };
   const cursos = (call.data.data && call.data.data.courses) || [];
   const eventos = [
-    chk(call, 200, `historial de ${call.data.data ? call.data.data.full_name : "—"}: ${cursos.length} materias`),
+    chk(call, 200, `historial de ${call.data.data ? call.data.data.full_name : "—"}: ${cursos.length} materias cursadas`),
+    {
+      ...chk(plan, 200, `plan de estudios completo: ${resumen.plan_courses} materias, ${resumen.counts.APROBADA} aprobadas, ${resumen.counts.EN_CURSO} en curso, ${resumen.counts.PENDIENTE} pendientes (avance ${resumen.progress_percent} %)`),
+      ok: plan.status === 200 && resumen.counts.PENDIENTE > 0,
+    },
     { texto: `Encabezado X-Data-Source = ${call.source}`, ok: call.source === "Primary", ms: null },
     ...(await eventosDeBitacora()),
   ];
-  return fin(eventos, `HTTP ${call.status}, fuente ${call.source}, promedio ${call.data.data ? call.data.data.gpa : "—"}`,
-    `La universidad destino obtuvo el historial sin tocar la base del origen. Respondió el nodo ${call.source === "Primary" ? "primario" : "de réplica"}, con el promedio y los créditos ya calculados y la firma digital verificada.`);
+  return fin(eventos, `HTTP ${call.status}, fuente ${call.source}, promedio ${call.data.data ? call.data.data.gpa : "—"}; plan: ${resumen.counts.APROBADA} aprobadas y ${resumen.counts.PENDIENTE} pendientes`,
+    `La universidad destino obtuvo el historial sin tocar la base del origen. Respondió el nodo ${call.source === "Primary" ? "primario" : "de réplica"}, con el promedio y los créditos ya calculados y la firma digital verificada. Además recibió el plan de estudios completo: las materias que ya vio y las ${resumen.counts.PENDIENTE} que le faltan.`);
 };
 
 RUNNERS.bloqueos = async () => {
@@ -227,12 +233,12 @@ RUNNERS.bloqueos = async () => {
 
 RUNNERS.homologacion = async () => {
   await asegurarToken();
-  const silabos = await api("GET", `/api/v1/federated/syllabus/${S.student.id}`, { headers: conToken(S.b) });
+  const syllabus = await api("GET", `/api/v1/federated/syllabus/${S.student.id}`, { headers: conToken(S.b) });
   const homologacion = await api("GET", `/api/v1/federated/homologation/${S.student.id}`, { headers: conToken(S.b) });
   const sugerencias = homologacion.data.suggestions || [];
   const calculo = sugerencias.find((s) => s.code === "DEM-101");
   const eventos = [
-    chk(silabos, 200, `${(silabos.data.courses || []).length} materias aprobadas con su sílabo y versión`),
+    chk(syllabus, 200, `${(syllabus.data.courses || []).length} materias aprobadas con su syllabus y versión`),
     chk(homologacion, 200, `${sugerencias.length} sugerencias frente al catálogo del destino`),
     ...sugerencias.map((s) => ({ texto: `${s.name}: ${s.decision} (${Math.round(s.similarity * 100)} % de coincidencia${s.match ? " con " + s.match.name : ""})`, ok: true, ms: null })),
     { texto: "Cálculo Diferencial debe salir como reconocimiento total", ok: Boolean(calculo) && calculo.decision === "SUGERIDA_TOTAL", ms: null },
@@ -247,10 +253,10 @@ RUNNERS.alcance = async () => {
   const limitado = await emitirToken(["historial"]);
   const token = limitado.data.student_auth_token;
   const cabecera = { headers: { ...claveNodo(S.b), "X-Student-Consent-Token": token } };
-  const silabos = await api("GET", `/api/v1/federated/syllabus/${S.student.id}`, cabecera);
+  const syllabus = await api("GET", `/api/v1/federated/syllabus/${S.student.id}`, cabecera);
   const homologacion = await api("GET", `/api/v1/federated/homologation/${S.student.id}`, cabecera);
-  const eventos = [chk(limitado, 201, "token solo con el alcance «historial»"), chk(silabos, 403, `sílabos${motivo(silabos)}`), chk(homologacion, 403, `homologación${motivo(homologacion)}`)];
-  return fin(eventos, "Token con alcance limitado: sílabos y homologación rechazados (403)",
+  const eventos = [chk(limitado, 201, "token solo con el alcance «historial»"), chk(syllabus, 403, `syllabus${motivo(syllabus)}`), chk(homologacion, 403, `homologación${motivo(homologacion)}`)];
+  return fin(eventos, "Token con alcance limitado: syllabus y homologación rechazados (403)",
     "El alcance viaja dentro del token firmado. Aunque la universidad tiene API Key y token válido, no puede ver más de lo que el estudiante concedió.");
 };
 

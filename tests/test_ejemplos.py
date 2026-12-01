@@ -43,6 +43,12 @@ def test_los_campos_que_rellena_el_ejemplo_existen_en_la_pagina(path, file):
         assert f'id="{selector}"' in html, f"{path}: el ejemplo usa #{selector}, que no existe en {file}"
 
 
+def test_los_ejemplos_traen_varios_estudiantes_al_azar_de_distintos_semestres():
+    assert "estudiantesAleatorios(ALUMNOS_POR_ESCENA" in EJEMPLO_JS and "const ALUMNOS_POR_ESCENA = 7" in EJEMPLO_JS
+    assert EJEMPLO_JS.count("alumnoAlAzar(") >= 5  # consulta, homologación, portal y auditoría eligen un estudiante al azar
+    assert "estudiantesAleatorios(5" in EJEMPLO_JS  # el panel del nodo carga varios a la vez
+
+
 def test_el_boton_que_ya_existia_en_el_panel_del_nodo_se_llama_cargar_ejemplo_valido():
     html = (STATIC_DIR / "panel-nodo.html").read_text(encoding="utf-8")
     assert 'id="btn-example">Cargar ejemplo válido<' in html
@@ -79,12 +85,13 @@ def test_sin_clave_configurada_el_endpoint_no_responde(api, monkeypatch):
 # ---------------------------------------------------------------- ortografía
 
 
-def test_no_quedan_sillabos_mal_escritos_en_el_repositorio():
-    """«sílabo» no se escribe con doble ele (error corregido a pedido del equipo)."""
+def test_el_termino_del_proyecto_siempre_se_escribe_syllabus():
+    """El equipo escribe «syllabus» (no «sílabo», «silabo» ni «sillabo») en pantallas, documentos, pruebas y scripts."""
+    otras_escrituras = re.compile(r"s[ií]l{1,2}abos?", re.IGNORECASE)
     erroneos = []
     for carpeta in ("src", "docs", "tests", "scripts"):
         for archivo in (ROOT / carpeta).rglob("*"):
             if archivo.suffix in {".py", ".md", ".js", ".html", ".json", ".ps1", ".yaml"} and archivo != Path(__file__) and "__pycache__" not in archivo.parts:
-                if re.search(r"sillab", archivo.read_text(encoding="utf-8", errors="ignore"), re.IGNORECASE):
+                if otras_escrituras.search(archivo.read_text(encoding="utf-8", errors="ignore")):
                     erroneos.append(str(archivo.relative_to(ROOT)))
     assert erroneos == []

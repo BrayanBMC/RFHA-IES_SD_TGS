@@ -8,6 +8,8 @@ from src.app import config, security
 from src.app.main import app
 from src.app.repositories import (
     InMemoryAuditRepository,
+    InMemorySyllabusRepository,
+    get_syllabus_repository,
     InMemoryNodeRepository,
     InMemoryRecordRepository,
     InMemoryTokenRepository,
@@ -72,10 +74,12 @@ def stores(monkeypatch):
     app.dependency_overrides[get_replica_repository] = lambda: replicas
     app.dependency_overrides[get_token_repository] = lambda: tokens
     app.dependency_overrides[get_audit_repository] = lambda: audits
+    syllabi = InMemorySyllabusRepository()
+    app.dependency_overrides[get_syllabus_repository] = lambda: syllabi
     monkeypatch.setattr(config, "ADMIN_KEY", ADMIN_KEY)
     monkeypatch.setattr(config, "JWT_SECRET", "secreto-de-pruebas-" + "x" * 32)
     monkeypatch.setattr(security, "PBKDF2_ITERATIONS", 1000)  # rápido en pruebas; el valor real va dentro de cada hash
-    yield SimpleNamespace(nodes=nodes, records=records, replicas=replicas, tokens=tokens, audits=audits)
+    yield SimpleNamespace(nodes=nodes, records=records, replicas=replicas, tokens=tokens, audits=audits, syllabi=syllabi)
     app.dependency_overrides.clear()
 
 

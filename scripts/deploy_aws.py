@@ -52,6 +52,15 @@ def read_secret(name: str = "JWT_SECRET", min_length: int = 32) -> str:
     return secret
 
 
+def current_commit() -> str:
+    """Commit corto de git (con «+local» si hay cambios sin subir), para que GET /health diga qué código corre."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=ROOT, text=True, capture_output=True).stdout.strip()
+
+    commit = git("rev-parse", "--short", "HEAD") or "unknown"
+    return commit + ("+local" if git("status", "--porcelain") else "")
+
+
 class Aws:
     def __init__(self, profile: str, region: str) -> None:
         self.exe = find_aws()
@@ -152,7 +161,7 @@ def main() -> int:
     if args.target == "demo":
         overrides = [f"JwtSecret={read_secret()}", f"DemoMode={args.demo_mode}"]
     else:
-        overrides = [f"JwtSecret={read_secret()}", f"AdminKey={read_secret('ADMIN_KEY', 16)}"]
+        overrides = [f"JwtSecret={read_secret()}", f"AdminKey={read_secret('ADMIN_KEY', 16)}", f"Commit={current_commit()}"]
 
     print(f"Desplegando {info['stack']} (2 a 4 minutos) ...")
     cmd = [

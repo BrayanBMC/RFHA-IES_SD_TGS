@@ -1,9 +1,10 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 PENDING_STATUS = "PENDIENTE_APROBACION"
 ACTIVE_STATUS = "ACTIVO"
+HOURS_PER_CREDIT = 48  # Decreto 1330 de 2019: un crédito equivale a 48 horas de trabajo del estudiante
 NODE_ID_PATTERN = r"^IES-[A-F0-9]{8}$"
 
 
@@ -81,6 +82,9 @@ class Course(BaseModel):
     credits: int = Field(ge=0, le=20, examples=[3])
     grade: float | None = Field(default=None, ge=0, le=5, examples=[4.8])  # None = en curso
     semester: str = Field(pattern=r"^\d{4}-[1-3]$", examples=["2026-1"])
+    # Versión del syllabus de la IES vigente cuando se cursó (HU-12). Opcional: los historiales viejos no la traen.
+    syllabus_version: int | None = Field(default=None, ge=1, examples=[1])
+    withdrawn: bool = False  # materia retirada: no cuenta como aprobada ni reprobada
 
 
 class StudentRecord(BaseModel):
@@ -115,8 +119,13 @@ class StudentCredentials(BaseModel):
     password: str = Field(min_length=1, max_length=72)
 
 
+SCOPES = ("historial", "syllabus", "homologacion")
+
+
 class TokenRequest(StudentCredentials):
     target_node_id: str = Field(pattern=NODE_ID_PATTERN, examples=["IES-1A2B3C4D"])
+    # Alcance del permiso (HU-13). Por defecto solo el historial, como antes.
+    scopes: list[Literal["historial", "syllabus", "homologacion"]] = Field(default=["historial"], min_length=1, max_length=3)
 
 
 class TokenResponse(BaseModel):
@@ -167,3 +176,86 @@ class AuditLogEntry(BaseModel):
 class AuditLogListResponse(BaseModel):
     logs: list[AuditLogEntry]
     total: int
+
+
+# ---------------------------------------------------------------- HU-11 a HU-14: syllabus y homologación
+
+
+class Evaluation(BaseModel):
+    activity: str = Field(min_length=2, max_length=100, examples=["Parcial 1"])
+    weight: int = Field(ge=1, le=100, examples=[30])
+
+
+class SyllabusUnit(BaseModel):
+    title: str = Field(min_length=2, max_length=150)
+    weeks: str = Field(max_length=20, examples=["1-4"])
+    topics: list[str] = Field(min_length=1, max_length=15)
+
+
+class Syllabus(BaseModel):
+    """Sílabo (microcurrículo) de una asignatura de una IES. Cada IES conserva y publica el suyo."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    code: str = Field(min_length=1, max_length=20, examples=["TEL-301"])
+    name: str = Field(min_length=3, max_length=150)
+    faculty: str = Field(min_length=3, max_length=150)
+    program: str = Field(min_length=3, max_length=200)
+    semester: int = Field(ge=1, le=12)
+    kind: Literal["OBLIGATORIA", "ELECTIVA", "INSTITUCIONAL"]
+    credits: int = Field(ge=1, le=12)
+    direct_hours: int = Field(ge=0, le=600)  # trabajo directo (con acompañamiento)
+    independent_hours: int = Field(ge=0, le=600)  # trabajo independiente
+    prerequisites: list[str] = Field(default_factory=list, max_length=6)
+    corequisites: list[str] = Field(default_factory=list, max_length=6)
+    description: str = Field(min_length=10, max_length=1500)
+    learning_outcomes: list[str] = Field(min_length=1, max_length=10)
+    units: list[SyllabusUnit] = Field(min_length=1, max_length=16)
+    methodology: str = Field(min_length=5, max_length=1000)
+    evaluation: list[Evaluation] = Field(min_length=1, max_length=12)
+    bibliography: list[str] = Field(min_length=1, max_length=12)
+    language: str = Field(default="es", max_length=5)
+    modality: Literal["PRESENCIAL", "VIRTUAL", "HIBRIDA"] = "PRESENCIAL"
+    version: int = Field(default=1, ge=1)
+    valid_from: int = Field(ge=1990, le=2100, examples=[2024])  # año desde el que rige
+    valid_until: int | None = Field(default=None, ge=1990, le=2100)  # None = vigente
+    synthetic: bool = True  # datos de prueba, no oficiales de ninguna universidad
+
+    @model_validator(mode="after")
+    def check_consistency(self):
+        if self.direct_hours + self.independent_hours != self.credits * HOURS_PER_CREDIT:
+            raise ValueError(f"las horas deben sumar créditos × {HOURS_PER_CREDIT}")
+        if sum(e.weight for e in self.evaluation) != 100:
+            raise ValueError("los porcentajes de evaluación deben sumar 100")
+        if self.code in self.prerequisites or self.code in self.corequisites:
+            raise ValueError("una asignatura no puede ser requisito de sí misma")
+        if self.valid_until is not None and self.valid_until < self.valid_from:
+            raise ValueError("valid_until no puede ser anterior a valid_from")
+        return self
+
+
+class SyllabusSync(BaseModel):
+    syllabi: list[Syllabus] = Field(min_length=1, max_length=100)
+
+
+class SyllabusSyncResponse(BaseModel):
+    node_id: str
+    received: int
+    created: int
+    updated: int
+
+
+class HomologationRules(BaseModel):
+    """Reglas de reconocimiento de materias de UNA IES (cada una define las suyas, Ley 30 de 1992)."""
+
+    min_similarity: float = Field(default=0.6, ge=0, le=1)  # coincidencia mínima para sugerir reconocimiento total
+    partial_similarity: float = Field(default=0.35, ge=0, le=1)  # coincidencia mínima para sugerir reconocimiento parcial
+    credit_tolerance: int = Field(default=1, ge=0, le=6)  # diferencia de créditos aceptada
+    min_grade: float = Field(default=3.0, ge=0, le=5)  # nota mínima de la materia cursada
+    max_age_years: int = Field(default=10, ge=1, le=40)  # antigüedad máxima de la materia
+
+    @model_validator(mode="after")
+    def check_thresholds(self):
+        if self.partial_similarity > self.min_similarity:
+            raise ValueError("partial_similarity no puede superar min_similarity")
+        return self

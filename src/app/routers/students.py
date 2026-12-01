@@ -87,7 +87,7 @@ def create_auth_token(
     target = nodes.get_node(body.target_node_id)
     if target is None or target["status"] != ACTIVE_STATUS:
         raise HTTPException(status_code=404, detail="La universidad destino no existe o no está activa en la red.")
-    issued = issue_token(student, target["node_id"], tokens)
+    issued = issue_token(student, target["node_id"], tokens, scopes=body.scopes)
     return TokenResponse(
         student_auth_token=issued["token"],
         jti=issued["jti"],

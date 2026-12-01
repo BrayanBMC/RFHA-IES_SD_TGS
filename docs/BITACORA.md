@@ -20,6 +20,13 @@ Copia esta plantilla al inicio de la sección «Entradas»:
 
 ## Entradas
 
+### 2026-11-09 · Fase de mejoras: sílabos y homologación (HU-11 a HU-14)
+- **Qué se hizo:** `git pull` de todo el repositorio (`dev` y `main` en `c50ff06`, con HU-08 a HU-10 y reportes hechos por el equipo) y lectura de la documentación. Se redesplegó esa versión en AWS y se comprobó (185 pruebas en verde y prueba de humo 18/18). Después, en la rama `mejora/syllabus`: sílabos con versión y vigencia por universidad (HU-11), historial ligado al sílabo cursado y materias retiradas (HU-12), alcance del permiso del estudiante y consulta de sílabos (HU-13), sugerencia de homologación con reglas por universidad (HU-14), `GET /health` con el commit desplegado, pantalla `/homologacion`, casillas de alcance en el portal, tabla `SyllabusTable`, generador de datos de prueba (357 sílabos, 8 programas, 13 estudiantes) y `scripts/seed_syllabus.py`.
+- **Documentos nuevos:** `ESTADO_ACTUAL`, `ANALISIS_MEJORAS`, `SYLLABUS_COLOMBIA`, `DATOS_DE_PRUEBA`, `REGISTRO_DESPLIEGUES` e `historias/HU-11.md` a `HU-14.md`. Decisiones D-36 a D-40.
+- **Qué NO se pudo verificar:** el texto oficial del crédito académico (48 horas) y los porcentajes reales de homologación de cada universidad (`docs/SYLLABUS_COLOMBIA.md`, sección 2).
+- **Incidencia:** la sesión de AWS había vencido; el usuario la renovó con `aws login`.
+- **Decisión del usuario:** dejar publicada la clave de administrador (D-40).
+
 ### 2026-11-09 · Documentación de credenciales, casos de prueba ampliados y guía de consola AWS
 - **Qué se hizo:** Se creó `docs/CREDENCIALES_Y_GUIA_AWS.md` con la clave de administrador (`ADMIN_KEY`), el catálogo de 4 universidades activas con sus API Keys institucionales, 6 estudiantes ficticios con contraseñas y casos de prueba representativos (homologación, materias reprobadas/repetidas, estudiante graduado convalidando título, estudiante retirado, estudiante de primeros semestres y excelencia académica para becas). Se redactó la guía paso a paso para recorrer la consola web de AWS (DynamoDB, Lambda, API Gateway, CloudWatch Logs, CloudFormation y Facturación) para sustentar la arquitectura y seguridad ante los evaluadores. Se implementó el script `scripts/seed_sample_data.py` y se sembraron con éxito todos los datos en AWS DynamoDB en `us-east-2`.
 - **Por qué:** Petición del usuario para contar con usuarios, claves y casos de prueba listos para ingresar de inmediato y explicar el proyecto en la consola de AWS sin ambigüedades.

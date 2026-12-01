@@ -6,6 +6,8 @@
 **Rama activa:** `dev` → PR hacia `main`  
 **Stack:** Python 3.12 · FastAPI · AWS Lambda + API Gateway · DynamoDB · Mangum
 
+> **Fase de mejoras (rama `mejora/syllabus`):** el sistema ahora funciona por **sílabos** para homologar materias entre universidades (HU-11 a HU-14). Guías: `docs/SYLLABUS_COLOMBIA.md`, `docs/DATOS_DE_PRUEBA.md`, `docs/ESTADO_ACTUAL.md`, `docs/ANALISIS_MEJORAS.md` y `docs/REGISTRO_DESPLIEGUES.md`. Pantalla nueva: `/homologacion`. Código desplegado: `GET /health`.
+
 ---
 
 ## Tabla de módulos
@@ -320,6 +322,10 @@ python scripts/deploy_aws.py app --profile rfha --region us-east-2
 | HU-08 | Tolerancia a fallos + conmutación a réplica | mismo endpoint, control L.100-114 |
 | HU-09 | Bitácora inmutable de auditoría + filtro `since` | `routers/audit.py` + `_log()` en `federated.py` |
 | HU-10 | Interfaz web completa | `main.py PAGES` + `static/` |
+| HU-11 | Publicación del catálogo de sílabos de cada IES (con versión y vigencia) | `routers/syllabus.py → POST /api/v1/node/syllabus` · `docs/historias/HU-11.md` |
+| HU-12 | El historial apunta al sílabo y versión cursados; materias retiradas | `routers/sync.py` (campos opcionales) · `docs/historias/HU-12.md` |
+| HU-13 | Alcance del permiso del estudiante y consulta de sílabos | `routers/syllabus.py → GET /api/v1/federated/syllabus/{id}` · `docs/historias/HU-13.md` |
+| HU-14 | Sugerencia de homologación con las reglas de cada IES | `routers/syllabus.py → GET /api/v1/federated/homologation/{id}` + `syllabus.py` · `docs/historias/HU-14.md` |
 | SD-01 | Control de concurrencia optimista (ConditionExpression) | `repositories.py → DynamoRecordRepository.upsert()` |
 | SD-04 | Estado de salud de nodos (ACTIVO/DEGRADADO) | `routers/admin.py → PATCH /api/v1/admin/nodes/{id}/status` |
 

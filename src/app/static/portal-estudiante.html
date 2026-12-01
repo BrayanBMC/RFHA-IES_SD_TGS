@@ -67,6 +67,12 @@
             <label for="target">Universidad que consulta</label>
             <select id="target" required></select>
           </div>
+          <fieldset class="tools">
+            <legend>Qué puede ver esa universidad</legend>
+            <label><input type="checkbox" checked disabled> Mi historial académico</label>
+            <label><input type="checkbox" id="scope-syllabus"> Los sílabos de las materias que aprobé</label>
+            <label><input type="checkbox" id="scope-homologacion"> Una sugerencia de homologación de mis materias</label>
+          </fieldset>
           <button type="submit" class="btn primary" id="btn-token">Generar autorización</button>
         </form>
 

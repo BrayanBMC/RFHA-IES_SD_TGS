@@ -66,6 +66,12 @@ def test_cada_historial_lleva_una_firma_sha256_verificable(api, stores, active_n
     assert stored["digital_signature_hash"] != record_signature(signed)
 
 
+def test_la_firma_no_cambia_si_dynamodb_devuelve_4_en_vez_de_4_0():
+    """Con DynamoDB real una nota de 4.0 vuelve como 4; la firma debe ser la misma (se descubrió al sembrar en AWS)."""
+    assert record_signature({"courses": [{"grade": 4.0, "credits": 3}]}) == record_signature({"courses": [{"grade": 4, "credits": 3}]})
+    assert record_signature({"grade": 4.5}) != record_signature({"grade": 4})
+
+
 def test_la_firma_no_depende_del_orden_de_las_claves():
     assert record_signature({"a": 1, "b": [1, 2]}) == record_signature({"b": [1, 2], "a": 1})
 

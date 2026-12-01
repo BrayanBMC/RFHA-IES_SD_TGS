@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modo Exposición · RFHA-IES</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/exposicion/static/exposicion.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="/" title="Volver al menú de inicio">RFHA-IES · Modo Exposición</a>
+    <span id="entorno" class="chip" role="status">Comprobando entorno…</span>
+    <label class="ruta-selector">Ruta
+      <select id="ruta">
+        <option value="corta">Ruta corta (10 min)</option>
+        <option value="completa">Ruta completa</option>
+      </select>
+    </label>
+    <div class="reloj" aria-label="Cronómetro">
+      <span id="cronometro">10:00</span>
+      <span id="ritmo" class="chip">Sin iniciar</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="lista" aria-label="Pasos">
+      <ol id="pasos"></ol>
+      <progress id="progreso" max="100" value="0"></progress>
+      <p id="progreso-texto" class="mini">0 pasos completados</p>
+    </aside>
+
+    <section class="centro" aria-live="polite">
+      <div class="encabezado-paso">
+        <span id="numero" class="chip">Paso</span>
+        <h1 id="titulo">Cargando…</h1>
+        <span id="insignia" class="insignia">Pendiente</span>
+      </div>
+
+      <div class="bloque"><h2>¿Qué vamos a hacer?</h2><p id="hacer"></p></div>
+      <details id="mas" class="bloque">
+        <summary>Ver más: problema, resultado esperado y componentes (tecla D)</summary>
+        <h2>¿Qué problema resuelve?</h2><p id="problema"></p>
+        <h2>¿Qué debe pasar?</h2><p id="esperado"></p>
+        <h2>Por dentro (componentes)</h2><p id="dentro-fijo"></p>
+      </details>
+
+      <button id="ejecutar" class="boton-grande" type="button">▶ Ejecutar paso</button>
+
+      <div id="resultado" class="bloque resultado" hidden>
+        <h2>Resultado</h2>
+        <p><strong>Esperado:</strong> <span id="res-esperado"></span></p>
+        <p><strong>Obtenido:</strong> <span id="res-obtenido"></span></p>
+        <h2>¿Qué pasó?</h2><p id="res-conclusion"></p>
+      </div>
+
+      <div class="bloque"><h2>¿Qué demuestra?</h2><p id="demuestra"></p></div>
+      <div class="bloque"><h2>Términos de este paso</h2><dl id="glosario"></dl></div>
+      <div id="notas-caja" class="bloque notas" hidden>
+        <h2>Notas del presentador</h2><p id="notas"></p><p id="recorte"></p>
+      </div>
+    </section>
+
+    <section class="derecha">
+      <div class="bloque">
+        <h2>Lo que pasa por dentro</h2>
+        <ul id="linea" class="linea"><li class="vacio">Pulsa «Ejecutar paso» para ver los eventos reales.</li></ul>
+      </div>
+      <div class="bloque">
+        <h2>Arquitectura</h2>
+        <svg id="diagrama" viewBox="0 0 780 330" role="img" aria-label="Diagrama de arquitectura">
+          <line class="enlace" x1="160" y1="50" x2="300" y2="150"/>
+          <line class="enlace" x1="160" y1="280" x2="300" y2="170"/>
+          <line class="enlace" x1="460" y1="150" x2="600" y2="50"/>
+          <line class="enlace" x1="460" y1="170" x2="600" y2="280"/>
+          <line class="enlace" x1="380" y1="190" x2="380" y2="250"/>
+          <line class="enlace" x1="380" y1="110" x2="380" y2="70"/>
+          <g class="nodo" data-nodo="estudiante"><rect x="20" y="20" width="140" height="60" rx="8"/><text x="90" y="55">Estudiante</text></g>
+          <g class="nodo" data-nodo="destino"><rect x="20" y="250" width="140" height="60" rx="8"/><text x="90" y="285">IES destino</text></g>
+          <g class="nodo" data-nodo="api"><rect x="300" y="110" width="160" height="80" rx="8"/><text x="380" y="145">API + middleware</text><text x="380" y="170" class="sub">Lambda rfha-app</text></g>
+          <g class="nodo" data-nodo="origen"><rect x="600" y="20" width="160" height="60" rx="8"/><text x="680" y="48">IES origen</text><text x="680" y="68" class="sub">nodo primario</text></g>
+          <g class="nodo" data-nodo="replica"><rect x="600" y="250" width="160" height="60" rx="8"/><text x="680" y="278">Réplica</text><text x="680" y="298" class="sub">ReplicasTable</text></g>
+          <g class="nodo" data-nodo="tablas"><rect x="300" y="250" width="160" height="60" rx="8"/><text x="380" y="285">Tablas DynamoDB</text></g>
+          <g class="nodo" data-nodo="auditoria"><rect x="300" y="20" width="160" height="50" rx="8"/><text x="380" y="52">Bitácora</text></g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="peticion bloque">
+      <h2>Petición y respuesta reales</h2>
+      <div id="llamadas" class="llamadas"><p class="vacio">Aquí aparecerán las llamadas HTTP reales de cada paso.</p></div>
+    </section>
+  </main>
+
+  <footer class="controles">
+    <button id="anterior" type="button">◀ Anterior</button>
+    <button id="siguiente" type="button">Siguiente ▶</button>
+    <button id="repetir" type="button">↻ Repetir (R)</button>
+    <button id="saltar" type="button">⏭ Saltar (S)</button>
+    <button id="ensayar" type="button">⚡ Ensayar todo</button>
+    <button id="reiniciar" type="button">⟲ Reiniciar demo</button>
+    <button id="ver-notas" type="button">📝 Notas (N)</button>
+    <span class="atajos">Espacio/→ ejecutar y avanzar · R repetir · S saltar · N notas · D ver más</span>
+  </footer>
+
+  <script src="/exposicion/static/exposicion.js"></script>
+</body>
+</html>

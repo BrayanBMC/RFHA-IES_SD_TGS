@@ -1,0 +1,258 @@
+[
+  {
+    "id": "presentacion",
+    "ruta": "corta",
+    "tiempo": 30,
+    "titulo": "Presentación del sistema",
+    "componentes": ["api", "tablas"],
+    "requiere": [],
+    "problema": "Cada universidad guarda los historiales de sus estudiantes por separado. Si un estudiante cambia de universidad, no hay una forma segura y rápida de que la nueva consulte su historial. RFHA-IES conecta las universidades sin centralizar los datos.",
+    "hacer": "Consultamos el estado del sistema (GET /health) y la lista pública de universidades activas en la red.",
+    "esperado": "Dado que el sistema está en línea, cuando pedimos /health, entonces responde 200 con el commit desplegado; y la lista de universidades activas responde 200.",
+    "dentro": "API Gateway recibe la petición y la entrega a la función Lambda «rfha-app» (FastAPI). /health devuelve el commit que el despliegue guardó en la variable APP_COMMIT. La lista de universidades se lee de la tabla NodesTable de DynamoDB y solo muestra código y nombre.",
+    "demuestra": "Sistema distribuido: acceso transparente. El usuario no sabe en qué máquina corre el código. Teoría General de Sistemas: definimos el límite del sistema y su entorno (universidades y estudiantes).",
+    "glosario": [
+      {"termino": "Nodo IES", "definicion": "Una universidad conectada a la red; conserva sus propios datos."},
+      {"termino": "Lambda", "definicion": "Función en la nube de AWS que se ejecuta solo cuando llega una petición."},
+      {"termino": "Federada", "definicion": "Red de universidades autónomas que cooperan sin un dueño único de los datos."}
+    ],
+    "notas": "Señala la barra superior: entorno AWS y commit. Dilo en una frase: «esto corre ahora en AWS».",
+    "recorte": "Es el paso más corto; no se recorta."
+  },
+  {
+    "id": "preparar",
+    "ruta": "corta",
+    "tiempo": 60,
+    "titulo": "Preparar dos universidades y un estudiante",
+    "componentes": ["destino", "api", "tablas", "origen", "replica"],
+    "requiere": [],
+    "problema": "Una universidad no entra a la red por sí sola: debe pedir su alta, el administrador debe aprobarla y recibir una clave propia (API Key), y luego cargar sus historiales. (HU-01, HU-02 y HU-03).",
+    "hacer": "Con un solo botón: registramos la universidad de origen y la de destino, el administrador las aprueba y la de origen carga a un estudiante de prueba.",
+    "esperado": "Registro 201 en estado PENDIENTE_APROBACION; aprobación 200 con una API Key que se muestra una sola vez; carga del historial 200 con 1 estudiante creado.",
+    "dentro": "El registro escribe en NodesTable con estado PENDIENTE_APROBACION. Al aprobar, la API genera la API Key y guarda solo su hash SHA-256 (la clave no se puede recuperar). Al cargar, el middleware identifica la universidad por la API Key, calcula la firma digital del historial y lo escribe en RecordsTable (nodo primario) y en ReplicasTable (réplica).",
+    "demuestra": "Sistema distribuido: nodos autónomos y replicación. Cada universidad es dueña de sus datos y existe una copia en la réplica. Teoría General de Sistemas: entradas (solicitudes y datos) que el sistema procesa y valida.",
+    "glosario": [
+      {"termino": "API Key", "definicion": "Clave secreta de una universidad; identifica quién llama."},
+      {"termino": "Hash SHA-256", "definicion": "Huella irreversible: sirve para comprobar la clave sin guardarla."},
+      {"termino": "Réplica", "definicion": "Copia de los historiales en otra tabla para seguir respondiendo si el primario falla."},
+      {"termino": "Firma digital", "definicion": "Huella del historial que detecta si alguien lo alteró."}
+    ],
+    "notas": "Mientras corre, explica: «la clave se muestra una sola vez; en la base solo queda su hash». Las universidades se llaman DEMO-… y son datos de la demostración.",
+    "recorte": "No se puede omitir: los demás pasos dependen de él."
+  },
+  {
+    "id": "errores_registro",
+    "ruta": "completa",
+    "tiempo": 45,
+    "titulo": "Casos de error del registro y la seguridad de nodos",
+    "componentes": ["destino", "api"],
+    "requiere": ["preparar"],
+    "problema": "El sistema debe rechazar datos mal formados, universidades repetidas y accesos sin credencial. (HU-01 y HU-02).",
+    "hacer": "Enviamos un registro inválido, repetimos un NIT, aprobamos dos veces, entramos a administración sin clave y cargamos datos sin API Key.",
+    "esperado": "422 por datos inválidos, 409 por NIT repetido, 409 por doble aprobación, 403 sin clave de administrador, 403 sin API Key y 403 con API Key falsa.",
+    "dentro": "Pydantic valida el formato en la entrada (422). NodesTable impide dos nodos con el mismo NIT (409). Un nodo ya activo no vuelve a mostrar su clave (409). El middleware exige X-Admin-Key o X-Node-API-Key y compara el hash (403).",
+    "demuestra": "Seguridad en los límites del sistema (TGS): todo lo que entra se valida. Sistema distribuido: cada nodo solo puede actuar con su propia credencial.",
+    "glosario": [
+      {"termino": "422", "definicion": "Los datos enviados no cumplen el formato."},
+      {"termino": "409", "definicion": "Conflicto: el recurso ya existe o ya fue procesado."},
+      {"termino": "403", "definicion": "Prohibido: falta credencial o no alcanza."}
+    ],
+    "notas": "Solo si sobra tiempo o preguntan por seguridad.",
+    "recorte": "Se salta con S sin afectar nada."
+  },
+  {
+    "id": "silabos",
+    "ruta": "corta",
+    "tiempo": 45,
+    "titulo": "Cada universidad publica sus sílabos",
+    "componentes": ["origen", "destino", "api", "tablas"],
+    "requiere": ["preparar"],
+    "problema": "Para decidir si una materia es equivalente en otra universidad hay que comparar contenidos, no solo nombres. Cada universidad conserva y publica sus propios sílabos. (HU-11 y HU-12).",
+    "hacer": "La universidad de origen y la de destino publican su catálogo de sílabos; la de destino define sus reglas de homologación; consultamos un sílabo público.",
+    "esperado": "Publicación 200 con sílabos creados; reglas 200; catálogo propio 200; sílabo público 200 con su versión.",
+    "dentro": "Se valida que horas = créditos × 48 y que la evaluación sume 100 %. Los sílabos se guardan en SyllabusTable con clave nodo + código + versión. Un sílabo institucional es información pública (no contiene datos de estudiantes).",
+    "demuestra": "Sistema distribuido: autonomía. Cada nodo decide su propio catálogo y sus propias reglas. TGS: la información es la materia prima que el sistema transforma en una sugerencia.",
+    "glosario": [
+      {"termino": "Sílabo", "definicion": "Documento con contenidos, créditos y evaluación de una materia."},
+      {"termino": "Crédito", "definicion": "Unidad de trabajo académico: 48 horas (Decreto 1330 de 2019)."},
+      {"termino": "Versión", "definicion": "Un sílabo puede cambiar; el estudiante queda ligado a la versión que cursó."}
+    ],
+    "notas": "Menciona que los sílabos de la demostración son sintéticos (datos de prueba).",
+    "recorte": "Si vas atrasado, salta este paso y también el de homologación."
+  },
+  {
+    "id": "consentimiento",
+    "ruta": "corta",
+    "tiempo": 45,
+    "titulo": "El estudiante da su consentimiento",
+    "componentes": ["estudiante", "api", "tablas"],
+    "requiere": ["preparar"],
+    "problema": "Ninguna universidad debe ver un historial sin permiso. El estudiante decide a qué universidad autoriza y qué puede ver. (HU-04).",
+    "hacer": "El estudiante se identifica con su cédula y clave y autoriza a la universidad de destino a ver historial, sílabos y homologación.",
+    "esperado": "201 con un token firmado, dirigido a la universidad de destino, que vence en 24 horas.",
+    "dentro": "El middleware cuenta el intento y verifica la clave con PBKDF2 (la clave nunca se guarda en claro). Luego emite un token JWT firmado (HS256) con el estudiante, la universidad de origen, la universidad destino, el alcance y la fecha de vencimiento, y registra su identificador (jti) en TokensTable.",
+    "demuestra": "Seguridad y privacidad por diseño: el control está en manos del dueño del dato. TGS: retroalimentación, porque el estudiante puede cambiar el estado del sistema (concederlo y luego revocarlo).",
+    "glosario": [
+      {"termino": "JWT", "definicion": "Token firmado: si alguien lo modifica, la firma deja de coincidir."},
+      {"termino": "Alcance", "definicion": "Qué puede ver la universidad: historial, sílabos y/o homologación."},
+      {"termino": "Consentimiento", "definicion": "Autorización expresa del estudiante, a una sola universidad y por tiempo limitado."}
+    ],
+    "notas": "El token se pasa solo al siguiente paso; no hay que copiarlo.",
+    "recorte": "No se recorta: sin token no hay consulta."
+  },
+  {
+    "id": "clave_incorrecta",
+    "ruta": "completa",
+    "tiempo": 30,
+    "titulo": "Clave incorrecta y límite de intentos",
+    "componentes": ["estudiante", "api", "tablas"],
+    "requiere": ["preparar"],
+    "problema": "Alguien podría adivinar la clave de un estudiante. El sistema limita los intentos fallidos. (HU-04).",
+    "hacer": "Probamos una clave equivocada y una cédula que no existe.",
+    "esperado": "401 en ambos casos, con el mismo mensaje y diciendo cuántos intentos quedan (máximo 5; al quinto fallo la cédula se bloquea 15 minutos con 429).",
+    "dentro": "El intento se cuenta antes de revisar la clave, con una actualización atómica en TokensTable, para que ninguna ráfaga de peticiones paralelas pueda probar más de 5 claves. Con cédula inexistente se hace el mismo cálculo para no revelar si la cédula existe.",
+    "demuestra": "Sistema distribuido: concurrencia correcta (el contador es atómico). Seguridad: no se filtra información sobre qué cédulas existen.",
+    "glosario": [
+      {"termino": "Atómico", "definicion": "Una operación que ocurre completa o no ocurre, sin mezclarse con otras."},
+      {"termino": "429", "definicion": "Demasiados intentos: se bloquea temporalmente."}
+    ],
+    "notas": "Solo si preguntan por fuerza bruta o concurrencia.",
+    "recorte": "Se salta con S."
+  },
+  {
+    "id": "consulta",
+    "ruta": "corta",
+    "tiempo": 60,
+    "titulo": "Consulta federada con permiso",
+    "componentes": ["destino", "api", "tablas", "origen", "auditoria"],
+    "requiere": ["consentimiento"],
+    "problema": "La universidad de destino necesita ver el historial del estudiante, que vive en otra universidad, sin acceder a su base de datos. (HU-06).",
+    "hacer": "La universidad de destino consulta el historial del estudiante presentando su API Key y el token de consentimiento.",
+    "esperado": "200 con el historial, el promedio y los créditos; el encabezado X-Data-Source dice «Primary» (respondió el nodo de origen).",
+    "dentro": "El middleware valida en orden: API Key de quien consulta, firma y vencimiento del token, que el token sea para esa universidad, que no esté revocado y que sea de ese estudiante. Después lee el historial del nodo de origen (tiempo máximo 2 s), verifica la firma digital y registra el evento en AuditLogsTable.",
+    "demuestra": "Sistema distribuido: transparencia de ubicación. La universidad de destino no sabe ni le importa dónde viven los datos. TGS: la salida es el historial; el entorno (otra universidad) recibe valor sin romper los límites.",
+    "glosario": [
+      {"termino": "Middleware", "definicion": "Capa intermedia que valida y enruta cada consulta."},
+      {"termino": "X-Data-Source", "definicion": "Encabezado que dice si respondió el nodo primario o la réplica."},
+      {"termino": "Transparencia", "definicion": "El usuario no necesita saber dónde están los datos."}
+    ],
+    "notas": "Señala X-Data-Source = Primary y el evento en la columna «Por dentro».",
+    "recorte": "No se recorta."
+  },
+  {
+    "id": "bloqueos",
+    "ruta": "corta",
+    "tiempo": 45,
+    "titulo": "Bloqueos: consultas no autorizadas",
+    "componentes": ["destino", "origen", "api", "auditoria"],
+    "requiere": ["consentimiento"],
+    "problema": "Una consulta sin permiso válido debe bloquearse siempre, y quedar registrada. (HU-07).",
+    "hacer": "Probamos 5 intentos indebidos: sin token, con un token falso, con un token dirigido a otra universidad, pidiendo a otro estudiante y sin API Key.",
+    "esperado": "Los 5 intentos responden 403. Los 4 que llegan con una API Key válida dejan un registro DENIED en la bitácora; el que no trae API Key se rechaza antes, sin identidad que registrar.",
+    "dentro": "El middleware rechaza antes de leer cualquier dato: API Key ausente, sin token, firma inválida, audiencia distinta o estudiante distinto. Cada rechazo de una universidad identificada escribe un evento DENIED en AuditLogsTable.",
+    "demuestra": "Seguridad como propiedad del sistema completo, no de una pantalla. TGS: el control (filtro de entrada) protege la integridad del sistema.",
+    "glosario": [
+      {"termino": "Audiencia (aud)", "definicion": "La única universidad para la que sirve un token."},
+      {"termino": "DENIED", "definicion": "Consulta rechazada y registrada en la bitácora."}
+    ],
+    "notas": "Los 5 códigos 403 se ven en la tarjeta de resultados.",
+    "recorte": "Si vas atrasado, muestra solo el resumen: 5 de 5 bloqueados."
+  },
+  {
+    "id": "homologacion",
+    "ruta": "corta",
+    "tiempo": 60,
+    "titulo": "Homologación sugerida por sílabos",
+    "componentes": ["destino", "api", "tablas", "origen"],
+    "requiere": ["silabos", "consentimiento"],
+    "problema": "Al cambiar de universidad, el estudiante quiere que le reconozcan materias. Comparar contenidos a mano es lento. (HU-13 y HU-14).",
+    "hacer": "La universidad de destino pide los sílabos del estudiante y la sugerencia de homologación frente a su propio catálogo.",
+    "esperado": "200 con los sílabos de las materias aprobadas (con la versión cursada) y una sugerencia por materia: total, parcial o no sugerida.",
+    "dentro": "El middleware exige el alcance «syllabus» y «homologacion» en el token. Lee el historial, busca el sílabo de la versión que cursó, lo compara con el catálogo de la universidad que consulta (80 % temas y 20 % nombre) y aplica las reglas de esa universidad. Es una sugerencia: decide una persona.",
+    "demuestra": "Sistema distribuido: cada nodo aplica sus propias reglas. TGS: el sistema transforma datos (sílabos) en información útil (equivalencias).",
+    "glosario": [
+      {"termino": "Homologación", "definicion": "Reconocimiento de una materia cursada en otra universidad."},
+      {"termino": "Jaccard", "definicion": "Qué tanto se parecen dos conjuntos de temas (de 0 a 100 %)."},
+      {"termino": "Sugerencia", "definicion": "Resultado automático; la decisión final la toma la universidad."}
+    ],
+    "notas": "Cálculo diferencial debe salir como reconocimiento total; Programación, como no sugerida.",
+    "recorte": "Si vas atrasado, salta este paso y el de sílabos."
+  },
+  {
+    "id": "alcance",
+    "ruta": "completa",
+    "tiempo": 30,
+    "titulo": "Consentimiento con alcance limitado",
+    "componentes": ["estudiante", "destino", "api"],
+    "requiere": ["preparar", "silabos"],
+    "problema": "El estudiante puede autorizar solo parte de su información. La universidad no debe ver más de lo concedido. (HU-13).",
+    "hacer": "El estudiante emite un segundo token que solo permite ver el historial y la universidad de destino intenta pedir sílabos y homologación.",
+    "esperado": "El token se emite (201) y las dos consultas de sílabos y homologación responden 403 por falta de alcance.",
+    "dentro": "El alcance viaja dentro del token firmado (campo scp). Si el token no incluye «syllabus» u «homologacion», el middleware rechaza y deja el motivo en la bitácora.",
+    "demuestra": "Principio de mínimo privilegio y consentimiento granular. TGS: el sistema regula su interacción con el entorno según reglas explícitas.",
+    "glosario": [
+      {"termino": "scp", "definicion": "Campo del token con los permisos concedidos."},
+      {"termino": "Mínimo privilegio", "definicion": "Dar solo el acceso estrictamente necesario."}
+    ],
+    "notas": "Solo con la ruta completa.",
+    "recorte": "Se salta con S."
+  },
+  {
+    "id": "failover",
+    "ruta": "corta",
+    "tiempo": 60,
+    "titulo": "Caída de un nodo y conmutación a la réplica",
+    "componentes": ["destino", "api", "origen", "replica", "auditoria"],
+    "requiere": ["consentimiento"],
+    "problema": "Si el nodo donde vive el historial se cae, la consulta no debe fallar. (HU-08).",
+    "hacer": "Repetimos la consulta indicando, solo para esa petición, que el nodo de origen está caído.",
+    "esperado": "200 con los mismos datos y X-Data-Source = «Replica»; la bitácora dice que se respondió por la réplica.",
+    "dentro": "El middleware no lee el nodo primario (simulado caído con el encabezado X-Simulate-Down, que solo afecta a esa petición), lee ReplicasTable, verifica que la firma digital sea idéntica y lo registra en la bitácora. Si el primario no respondiera en 2 segundos, el comportamiento sería el mismo.",
+    "demuestra": "Sistema distribuido: tolerancia a fallos y disponibilidad gracias a la replicación. TGS: redundancia, el sistema se mantiene estable ante una falla de un componente.",
+    "glosario": [
+      {"termino": "Failover", "definicion": "Cambiar automáticamente a la copia cuando el principal falla."},
+      {"termino": "Disponibilidad", "definicion": "Que el servicio siga respondiendo aunque algo falle."},
+      {"termino": "Replicación", "definicion": "Mantener copias de los datos en más de un lugar."}
+    ],
+    "notas": "Es el paso más vistoso: resalta que los datos son idénticos y la fuente cambió a Replica.",
+    "recorte": "No se recorta."
+  },
+  {
+    "id": "revocacion",
+    "ruta": "corta",
+    "tiempo": 45,
+    "titulo": "El estudiante revoca el permiso",
+    "componentes": ["estudiante", "destino", "api", "tablas"],
+    "requiere": ["consentimiento"],
+    "problema": "El estudiante debe poder retirar su permiso en cualquier momento y que surta efecto de inmediato. (HU-05).",
+    "hacer": "El estudiante lista sus permisos, revoca el token y la universidad de destino intenta consultar otra vez con el mismo token.",
+    "esperado": "El listado muestra el token ACTIVO; la revocación responde 200 REVOCADO; la nueva consulta responde 403.",
+    "dentro": "El jti del token queda marcado como revocado en TokensTable. En cada consulta el middleware revisa esa lista, aunque la firma y la fecha del token sigan siendo válidas.",
+    "demuestra": "Control del dueño del dato y consistencia entre nodos: la revocación es inmediata para toda la red. TGS: retroalimentación del entorno hacia el sistema.",
+    "glosario": [
+      {"termino": "Revocar", "definicion": "Anular un permiso antes de que venza."},
+      {"termino": "Lista negra (jti)", "definicion": "Tokens anulados; se consulta en cada petición."}
+    ],
+    "notas": "Subraya el contraste: mismo token, antes 200, ahora 403.",
+    "recorte": "No se recorta."
+  },
+  {
+    "id": "auditoria",
+    "ruta": "corta",
+    "tiempo": 60,
+    "titulo": "Auditoría y resumen de la corrida",
+    "componentes": ["destino", "api", "auditoria", "tablas"],
+    "requiere": ["preparar"],
+    "problema": "Debe poderse demostrar quién consultó qué, cuándo y con qué resultado. (HU-09).",
+    "hacer": "Leemos la bitácora real de la universidad de destino y armamos el resumen de todo lo que acabamos de hacer.",
+    "esperado": "200 con los eventos SUCCESS y DENIED de esta corrida y un resumen con llamadas, bloqueos y tiempos reales.",
+    "dentro": "Cada consulta federada escribió un evento en AuditLogsTable (la función Lambda solo tiene permiso de anexar y leer, no de editar ni borrar). Una universidad solo ve los eventos donde participa; el administrador general ve todos.",
+    "demuestra": "Trazabilidad e inmutabilidad. TGS: el sistema se observa a sí mismo; la bitácora es su memoria y base de la mejora continua.",
+    "glosario": [
+      {"termino": "Bitácora", "definicion": "Registro de cada consulta, aceptada o rechazada."},
+      {"termino": "Solo anexar", "definicion": "Se pueden agregar registros pero no modificar ni borrar."}
+    ],
+    "notas": "Termina con el cuadro del resumen: es la conclusión de la demostración.",
+    "recorte": "No se recorta."
+  }
+]

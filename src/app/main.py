@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from mangum import Mangum
 
 from src.app import config
+from src.app.exposicion import router as exposicion_router
 from src.app.routers import admin, audit, federated, nodes, students, sync
 from src.app.routers import syllabus as syllabus_router
 
@@ -43,9 +44,11 @@ app.include_router(students.router)
 app.include_router(federated.router)
 app.include_router(audit.router)
 app.include_router(syllabus_router.router)
+app.include_router(exposicion_router.router)  # Modo Exposición: guía de demostración, aislada del resto
 
 # Interfaz web (HTML/CSS/JS estáticos, sin build).
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/exposicion/static", StaticFiles(directory=exposicion_router.STATIC_DIR), name="exposicion-static")
 
 
 @app.get("/health", tags=["Estado"])

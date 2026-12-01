@@ -124,8 +124,18 @@ Resources:
             TableName: !Ref ReplicasTable
         - DynamoDBCrudPolicy:
             TableName: !Ref TokensTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AuditLogsTable
+        - Version: '2012-10-17'        # bitácora de solo anexado: se puede escribir y leer, nunca modificar ni borrar
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:Scan
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:DescribeTable
+              Resource:
+                - !GetAtt AuditLogsTable.Arn
+                - !Sub '${AuditLogsTable.Arn}/index/*'
         - DynamoDBCrudPolicy:
             TableName: !Ref SyllabusTable
       Events:

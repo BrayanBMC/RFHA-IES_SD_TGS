@@ -1,4 +1,6 @@
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -31,6 +33,24 @@ def _plain(value):
     if isinstance(value, list):
         return [_plain(v) for v in value]
     return value
+
+
+_POOL = ThreadPoolExecutor(max_workers=8)  # lecturas del primario con tiempo de espera
+
+
+def _read_primary(records: RecordRepository, origin_node: str, student_id: str) -> tuple[dict | None, str]:
+    """Lee el nodo primario con un tiempo de espera (RF-09: 2000 ms). Devuelve (registro, motivo si falló).
+
+    Si el primario no responde a tiempo o da error, se devuelve (None, motivo) y la consulta pasa a la réplica.
+    """
+    future = _POOL.submit(records.get, origin_node, student_id)
+    try:
+        return future.result(timeout=config.PRIMARY_TIMEOUT_SECONDS), ""
+    except FutureTimeout:
+        future.cancel()
+        return None, "tiempo de espera"
+    except Exception:
+        return None, "error del nodo"
 
 
 def _summary(courses: list[dict]) -> dict:
@@ -100,11 +120,9 @@ def academic_history(
     # HU-08: Tolerancia a fallos y conmutación a réplica si el primario está caído (simulado o falla)
     node_down = x_simulate_down or (bool(config.SIMULATE_NODE_DOWN) and config.SIMULATE_NODE_DOWN == origin_node)
 
+    primary_failure = "nodo caído" if node_down else ""
     if not node_down:
-        try:
-            item = records.get(origin_node, student_id)
-        except Exception:
-            item = None
+        item, primary_failure = _read_primary(records, origin_node, student_id)
 
     if item is None:
         # Fallover a réplica autorizada
@@ -123,7 +141,8 @@ def academic_history(
         _log("ERROR", "Integridad del historial no verificable", data_source=source, origin=origin_node)
         raise HTTPException(status_code=500, detail="La integridad del historial no se pudo verificar.")
 
-    _log("SUCCESS", f"Consulta exitosa ({source})", data_source=source, origin=origin_node)
+    why = f" por {primary_failure}" if source == "Replica" and primary_failure else ""
+    _log("SUCCESS", f"Consulta exitosa ({source}{why})", data_source=source, origin=origin_node)
     response.headers["X-Data-Source"] = source
     return {
         "data_source": source,

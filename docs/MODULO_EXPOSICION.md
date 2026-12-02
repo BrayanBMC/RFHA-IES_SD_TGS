@@ -25,7 +25,7 @@ Botones inferiores: **Ensayar todo** (ejecuta la ruta seguida y muestra cuántos
 
 ## Botón «Cargar ejemplo válido» en cada módulo
 
-Si un profesor pide ver **cualquier** módulo, abre su pantalla y pulsa **Cargar ejemplo válido**: deja los campos listos con datos que funcionan y el módulo se puede usar con un clic más. La primera vez en una pestaña crea (llamadas reales) dos universidades `DEMO-…` aprobadas, un plan de estudios de 12 materias en 4 semestres (con su syllabus completo) y **8 estudiantes** en distintos semestres: del primero al cuarto y alguno graduado, con materias aprobadas, reprobadas y repetidas, retiradas, en curso y pendientes. Después reutiliza esos datos y **cada clic elige un estudiante al azar**.
+Si un profesor pide ver **cualquier** módulo, abre su pantalla y pulsa **Cargar ejemplo válido**: deja los campos listos con datos que funcionan y el módulo se puede usar con un clic más. La primera vez en una pestaña crea (llamadas reales) dos universidades `DEMO-…` aprobadas, los planes de estudio reales de los datos de prueba (Ingeniería en Telemática en el origen y Sistemas y Computación en el destino: **8 semestres × 5 asignaturas**, con créditos, prerrequisitos y syllabus completo) y **8 estudiantes** en distintos semestres, del primero al octavo y alguno graduado, con asignaturas aprobadas, reprobadas y repetidas, canceladas, en curso y pendientes. Después reutiliza esos datos y **cada clic elige un estudiante al azar**.
 
 | Módulo | Qué carga el botón | Siguiente clic |
 |---|---|---|

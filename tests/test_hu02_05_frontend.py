@@ -32,7 +32,7 @@ def test_la_pantalla_se_sirve_con_cabeceras_de_seguridad(path):
 @pytest.mark.parametrize("path", PAGES)
 def test_la_pantalla_es_accesible_en_lo_basico(path):
     html = client.get(path).text
-    assert 'lang="es"' in html
+    assert 'lang="es-CO"' in html
     assert 'name="viewport"' in html
     assert "skip-link" in html
     assert 'aria-live="polite"' in html

@@ -1,0 +1,7 @@
+# Herramientas de revisión, solo para desarrollo (no se instalan en AWS ni en el CI). Costo USD 0.
+#   pip install -r requirements-dev.txt
+#   python -m playwright install chromium
+-r requirements.txt
+playwright==1.65.3      # scripts/revision_visual.py (navegador Chromium sin pantalla)
+greenlet==3.5.6         # dependencia de playwright
+pyspellchecker==0.9.1   # scripts/revisar_textos.py (corrector en español)

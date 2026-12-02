@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Homologación · RFHA-IES</title>
-  <meta name="description" content="Sugerencia de homologación de materias comparando syllabus entre universidades.">
+  <meta name="description" content="Sugerencia de homologación de asignaturas comparando syllabus entre universidades.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
@@ -21,9 +21,15 @@
       </a>
       <nav class="main-nav" aria-label="Secciones">
         <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
+        <a href="/registro-nodo">Registro</a>
+        <a href="/admin">Administración</a>
+        <a href="/panel-nodo">Panel del nodo</a>
         <a href="/consulta">Consulta</a>
         <a href="/homologacion" aria-current="page">Homologación</a>
         <a href="/portal-estudiante">Estudiante</a>
+        <a href="/auditoria">Auditoría</a>
+        <a href="/reportes">Reportes</a>
       </nav>
     </div>
   </header>
@@ -32,7 +38,7 @@
     <section class="hero">
       <p class="eyebrow">Universidad destino</p>
       <h1>Sugerencia de homologación</h1>
-      <p class="lead">Compara los <strong>syllabus</strong> de las materias aprobadas por un estudiante con el catálogo de <strong>tu</strong> universidad y sugiere qué reconocer. Es una sugerencia: <strong>decide una persona</strong>.</p>
+      <p class="lead">Compare los <strong>syllabus</strong> de las asignaturas aprobadas por un estudiante con el catálogo de <strong>su</strong> universidad y obtenga una sugerencia de qué reconocer. Es una sugerencia: <strong>decide una persona</strong>.</p>
     </section>
 
     <div class="grid">
@@ -40,15 +46,15 @@
         <h2 id="q-title">Solicitud</h2>
         <form id="hom-form" novalidate>
           <div class="field">
-            <label for="api-key">API Key de tu universidad</label>
+            <label for="api-key">API Key de su universidad</label>
             <input id="api-key" type="password" autocomplete="off" required>
           </div>
           <div class="field">
-            <label for="student-id">Código del estudiante</label>
+            <label for="student-id">Código estudiantil</label>
             <input id="student-id" type="text" inputmode="numeric" autocomplete="off" required>
           </div>
           <div class="field">
-            <label for="token">Token del estudiante</label>
+            <label for="token">Token de autorización del estudiante</label>
             <textarea id="token" rows="4" spellcheck="false" aria-describedby="token-hint"></textarea>
             <p class="hint" id="token-hint">El estudiante debe haber marcado «sugerencia de homologación» al autorizar.</p>
           </div>
@@ -59,8 +65,8 @@
       <section class="card" aria-labelledby="r-title0">
         <h2 id="r-title0">Cómo se decide</h2>
         <ol class="steps">
-          <li>Se compara cada materia aprobada con el catálogo de tu universidad: coincidencia de <strong>temas</strong> (80 %) y de nombre (20 %).</li>
-          <li>Se aplican <strong>tus reglas</strong>: coincidencia mínima, diferencia de créditos, nota mínima y antigüedad.</li>
+          <li>Se compara cada asignatura aprobada con el catálogo de su universidad: coincidencia de <strong>temas</strong> (80 %) y de nombre (20 %).</li>
+          <li>Se aplican <strong>las reglas de su universidad</strong>: coincidencia mínima, diferencia de créditos, nota mínima y antigüedad.</li>
           <li>Resultado: <strong>total</strong>, <strong>parcial</strong> o <strong>no sugerida</strong>, con las razones.</li>
         </ol>
       </section>
@@ -82,8 +88,8 @@
         </dl>
         <div class="table-wrap">
           <table>
-            <caption class="sr-only">Sugerencias por materia</caption>
-            <thead><tr><th scope="col">Materia cursada</th><th scope="col">Nota</th><th scope="col">Equivalente en tu catálogo</th><th scope="col" class="num">Coincidencia</th><th scope="col">Decisión</th><th scope="col">Razones</th></tr></thead>
+            <caption class="sr-only">Sugerencias por asignatura</caption>
+            <thead><tr><th scope="col">Asignatura cursada</th><th scope="col">Nota</th><th scope="col">Equivalente en su catálogo</th><th scope="col" class="num">Coincidencia</th><th scope="col">Decisión</th><th scope="col">Razones</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
@@ -100,6 +106,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

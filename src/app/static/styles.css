@@ -60,9 +60,11 @@
 }
 
 @layer components {
-  .site-header { background: var(--surface); border-block-end: 1px solid var(--border); }
+  /* La cabecera queda fija arriba: el menú no desaparece al hacer scroll. */
+  .site-header { background: var(--surface); border-block-end: 1px solid var(--border); position: sticky; inset-block-start: 0; z-index: 5; }
+  h1, h2, h3, h4, [tabindex="-1"] { scroll-margin-block-start: 8rem; } /* lo enfocado no queda debajo de la cabecera */
   .header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.75rem; flex-wrap: wrap; }
-  .brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: var(--step-1); color: var(--text); text-decoration: none; }
+  .brand { display: inline-flex; align-items: center; min-block-size: 2.75rem; gap: 0.6rem; font-weight: 700; font-size: var(--step-1); color: var(--text); text-decoration: none; }
   .env { font-size: var(--step--1); color: var(--muted); background: var(--surface-2); padding: 0.25rem 0.75rem; border-radius: 99rem; }
   .env strong { color: var(--text); }
 
@@ -278,7 +280,60 @@
   tr[data-plan-status="PENDIENTE"] { background: color-mix(in oklab, var(--muted) 8%, transparent); }
   tr[data-plan-status="PENDIENTE"] .plan-state { color: var(--muted); font-style: italic; }
   tr[data-in-plan="false"] { opacity: 0.8; }
+  tr[data-plan-status="RETIRADA"] .plan-state { color: var(--muted); }
+  tr[data-decision="SUGERIDA_TOTAL"] .plan-state { color: var(--ok); font-weight: 700; }
+  tr[data-decision="SUGERIDA_PARCIAL"] .plan-state { color: var(--brand); font-weight: 700; }
+  tr[data-decision="NO_SUGERIDA"] .plan-state, tr[data-decision="SIN_SYLLABUS"] .plan-state { color: var(--muted); }
+  #hom-table td ul { margin: 0; padding-inline-start: 1rem; font-size: var(--step--1); }
+  .nowrap { white-space: nowrap; }
+  /* Columnas iguales en todas las tablas de un mismo tipo (un semestre no se ve distinto del otro). En pantallas
+     angostas la tabla conserva un ancho mínimo y se desliza dentro de su marco en vez de apretar las columnas. */
+  .plan-table, .period-table, .hom-grid { table-layout: fixed; }
+  .plan-table th, .plan-table td, .period-table th, .period-table td, .hom-grid th, .hom-grid td { padding: 0.5rem 0.6rem; vertical-align: top; overflow-wrap: anywhere; }
+  .plan-table { min-inline-size: 60rem; }
+  .plan-table th:nth-child(1) { inline-size: 6.5rem; }
+  .plan-table th:nth-child(3) { inline-size: 5.5rem; }
+  .plan-table th:nth-child(4) { inline-size: 7.5rem; }
+  .plan-table th:nth-child(5) { inline-size: 4.5rem; }
+  .plan-table th:nth-child(6) { inline-size: 6rem; }
+  .plan-table th:nth-child(7) { inline-size: 5.5rem; }
+  .plan-table th:nth-child(8) { inline-size: 7.5rem; }
+  .plan-table th:nth-child(9) { inline-size: 9.5rem; }
+  .period-table { min-inline-size: 40rem; }
+  .period-table th:nth-child(1) { inline-size: 6.5rem; }
+  .period-table th:nth-child(3) { inline-size: 5.5rem; }
+  .period-table th:nth-child(4) { inline-size: 4.5rem; }
+  .period-table th:nth-child(5) { inline-size: 9rem; }
+  .period-table th:nth-child(6) { inline-size: 6rem; }
+  .hom-grid { min-inline-size: 64rem; }
+  .hom-grid th:nth-child(1) { inline-size: 13rem; }
+  .hom-grid th:nth-child(2) { inline-size: 4.5rem; }
+  .hom-grid th:nth-child(3) { inline-size: 6rem; }
+  .hom-grid th:nth-child(4) { inline-size: 13rem; }
+  .hom-grid th:nth-child(5) { inline-size: 6.5rem; }
+  .hom-grid th:nth-child(6) { inline-size: 8.5rem; }
+  .plan-table .nowrap, .period-table .nowrap, .hom-grid .nowrap { overflow-wrap: normal; }
+  .term-block { margin-block: 1rem 1.5rem; }
+  .term-block h4 { margin-block: 0 0.5rem; font-size: var(--step-0); }
   .syllabus-detail { margin-block-start: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-2); }
   .syllabus-detail h4 { margin-block: 0 0.5rem; font-size: var(--step-0); }
   .syllabus-detail ul { margin-block: 0.25rem 0.75rem; padding-inline-start: 1.25rem; }
+}
+
+/* Pantallas angostas. Tableta: el menú baja a dos filas y se ve completo.
+   Celular: una sola fila que se desliza de lado (sin tapar el contenido); el borde derecho se desvanece para
+   indicar que hay más opciones, y la página actual se desplaza a la vista (common.js y registro.js). */
+@layer components {
+  @media (max-width: 48rem) {
+    .header-row { padding-block: 0.4rem; gap: 0.25rem; }
+    .main-nav { inline-size: 100%; gap: 0.15rem; }
+    .main-nav a { padding-inline: 0.6rem; }
+  }
+  @media (max-width: 36rem) {
+    .main-nav {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: 1.5rem;
+      mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    }
+    .main-nav a { flex: none; }
+  }
 }

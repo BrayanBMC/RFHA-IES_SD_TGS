@@ -5,14 +5,14 @@ from src.app.main import app
 client = TestClient(app)
 
 PAGES_TO_TEST = [
-    ("/", "Tu historial académico, en cualquier universidad"),
+    ("/", "Su historial académico, en cualquier universidad"),
     ("/registro-nodo", "Registro de universidad"),
     ("/admin", "Solicitudes de nodos"),
     ("/panel-nodo", "Carga de historiales"),
-    ("/portal-estudiante", "Tu consentimiento"),
-    ("/consulta", "Consulta de historial"),
+    ("/portal-estudiante", "Su autorización"),
+    ("/consulta", "Consulta del historial académico"),
     ("/auditoria", "Bitácora de auditoría"),
-    ("/reportes", "Reportes Ejecutivos"),
+    ("/reportes", "Reportes ejecutivos"),
 ]
 
 
@@ -20,7 +20,7 @@ def test_todas_las_pantallas_se_sirven_con_cabeceras_de_seguridad_y_espanol():
     for path, expected_text in PAGES_TO_TEST:
         res = client.get(path)
         assert res.status_code == 200, f"Error en pantalla {path}"
-        assert 'lang="es"' in res.text
+        assert 'lang="es-CO"' in res.text
         assert 'name="viewport"' in res.text
         assert expected_text in res.text
 

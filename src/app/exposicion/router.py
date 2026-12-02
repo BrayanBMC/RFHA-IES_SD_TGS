@@ -57,7 +57,7 @@ def example_admin_key(response: Response) -> dict:
     Se apaga con la variable de entorno EXPOSICION_CLAVE_ADMIN=0; entonces la clave se escribe a mano.
     """
     if os.getenv("EXPOSICION_CLAVE_ADMIN", "1") != "1" or not config.ADMIN_KEY:
-        raise HTTPException(status_code=404, detail="No disponible: escribe la clave de administrador a mano.")
+        raise HTTPException(status_code=404, detail="No disponible: escriba la clave de administrador a mano.")
     response.headers["Cache-Control"] = "no-store"
     return {"admin_key": config.ADMIN_KEY}
 

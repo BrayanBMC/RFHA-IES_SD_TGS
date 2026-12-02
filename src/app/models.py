@@ -84,7 +84,7 @@ class Course(BaseModel):
     semester: str = Field(pattern=r"^\d{4}-[1-3]$", examples=["2026-1"])
     # Versión del syllabus de la IES vigente cuando se cursó (HU-12). Opcional: los historiales viejos no la traen.
     syllabus_version: int | None = Field(default=None, ge=1, examples=[1])
-    withdrawn: bool = False  # materia retirada: no cuenta como aprobada ni reprobada
+    withdrawn: bool = False  # asignatura retirada: no cuenta como aprobada ni reprobada
 
 
 class StudentRecord(BaseModel):
@@ -246,13 +246,13 @@ class SyllabusSyncResponse(BaseModel):
 
 
 class HomologationRules(BaseModel):
-    """Reglas de reconocimiento de materias de UNA IES (cada una define las suyas, Ley 30 de 1992)."""
+    """Reglas de reconocimiento de asignaturas de UNA IES (cada una define las suyas, Ley 30 de 1992)."""
 
     min_similarity: float = Field(default=0.6, ge=0, le=1)  # coincidencia mínima para sugerir reconocimiento total
     partial_similarity: float = Field(default=0.35, ge=0, le=1)  # coincidencia mínima para sugerir reconocimiento parcial
     credit_tolerance: int = Field(default=1, ge=0, le=6)  # diferencia de créditos aceptada
-    min_grade: float = Field(default=3.0, ge=0, le=5)  # nota mínima de la materia cursada
-    max_age_years: int = Field(default=10, ge=1, le=40)  # antigüedad máxima de la materia
+    min_grade: float = Field(default=3.0, ge=0, le=5)  # nota mínima de la asignatura cursada
+    max_age_years: int = Field(default=10, ge=1, le=40)  # antigüedad máxima de la asignatura
 
     @model_validator(mode="after")
     def check_thresholds(self):

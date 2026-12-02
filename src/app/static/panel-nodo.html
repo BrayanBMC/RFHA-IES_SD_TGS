@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,10 +20,15 @@
         <span>RFHA-IES</span>
       </a>
       <nav class="main-nav" aria-label="Secciones">
+        <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
         <a href="/registro-nodo">Registro</a>
         <a href="/admin">Administración</a>
         <a href="/panel-nodo" aria-current="page">Panel del nodo</a>
+        <a href="/consulta">Consulta</a>
+        <a href="/homologacion">Homologación</a>
         <a href="/portal-estudiante">Estudiante</a>
+        <a href="/auditoria">Auditoría</a>
         <a href="/reportes">Reportes</a>
       </nav>
     </div>
@@ -33,7 +38,7 @@
     <section class="hero">
       <p class="eyebrow">Universidad (nodo activo)</p>
       <h1>Carga de historiales</h1>
-      <p class="lead">Sube los historiales de tus estudiantes a la red. Si un estudiante ya existe, <strong>se reemplaza</strong>. La clave que escribas para cada estudiante le sirve para entrar al portal.</p>
+      <p class="lead">Suba los historiales de sus estudiantes a la red. Si un estudiante ya existe, <strong>se reemplaza</strong>. La clave que escriba para cada estudiante le sirve para entrar al portal.</p>
     </section>
 
     <div class="grid">
@@ -49,14 +54,14 @@
           <div class="field">
             <label for="records-json">Historiales (JSON)</label>
             <textarea id="records-json" rows="14" spellcheck="false" required aria-describedby="records-hint"></textarea>
-            <p class="hint" id="records-hint">Hasta 100 estudiantes por envío. Pulsa «Cargar ejemplo válido» para ver el formato.</p>
+            <p class="hint" id="records-hint">Hasta 100 estudiantes por envío. Pulse «Cargar ejemplo válido» para ver el formato.</p>
           </div>
           <fieldset class="tools">
             <legend>Estudiantes aleatorios (para demostrar)</legend>
             <div class="field">
               <label for="random-count">Cuántos estudiantes nuevos</label>
               <input id="random-count" type="number" min="1" max="10" value="3" inputmode="numeric" aria-describedby="random-hint">
-              <p class="hint" id="random-hint">Cada clic crea estudiantes <strong>nuevos</strong> con nombre, programa, semestres, materias y notas al azar, tomadas del catálogo de syllabus de tu universidad, y los sincroniza.</p>
+              <p class="hint" id="random-hint">Cada clic crea estudiantes <strong>nuevos</strong> con nombre, programa, semestres, asignaturas y notas al azar, tomadas del catálogo de syllabus de su universidad, y los sincroniza.</p>
             </div>
             <button type="button" class="btn primary" id="btn-random">Generar y sincronizar estudiantes aleatorios</button>
           </fieldset>
@@ -70,7 +75,7 @@
       <section class="card" aria-labelledby="how-title">
         <h2 id="how-title">Qué pasa al sincronizar</h2>
         <ol class="steps">
-          <li><strong>Identificación.</strong> La API Key dice qué universidad eres; no puedes escribir datos de otra.</li>
+          <li><strong>Identificación.</strong> La API Key identifica a su universidad; no es posible escribir datos de otra.</li>
           <li><strong>Validación.</strong> Se revisan cédula, código, notas (0 a 5) y semestres.</li>
           <li><strong>Firma.</strong> Cada historial recibe una huella SHA-256 para detectar alteraciones.</li>
           <li><strong>Clave del estudiante.</strong> Se guarda solo su huella (PBKDF2), nunca la clave.</li>
@@ -84,11 +89,11 @@
       <div class="table-wrap">
         <table>
           <caption class="sr-only">Estudiantes aleatorios creados</caption>
-          <thead><tr><th scope="col">Nombre</th><th scope="col">Programa</th><th scope="col">Semestres cursados</th><th scope="col" class="num">Materias</th><th scope="col">Documento</th><th scope="col">Clave</th><th scope="col">Código estudiantil</th></tr></thead>
+          <thead><tr><th scope="col">Nombre</th><th scope="col">Programa</th><th scope="col">Semestres cursados</th><th scope="col" class="num">Asignaturas</th><th scope="col">Documento</th><th scope="col">Clave</th><th scope="col">Código estudiantil</th></tr></thead>
           <tbody id="random-rows"></tbody>
         </table>
       </div>
-      <p class="hint">Entra con el documento y la clave en <a href="/portal-estudiante">el portal del estudiante</a>, o consulta el historial con el código estudiantil.</p>
+      <p class="hint">Ingrese con el documento y la clave en <a href="/portal-estudiante">el portal del estudiante</a>, o consulte el historial con el código estudiantil.</p>
     </section>
 
     <section class="card result" id="sync-result" aria-labelledby="sync-result-title" hidden>
@@ -110,6 +115,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

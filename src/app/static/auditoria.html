@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,10 +21,12 @@
       </a>
       <nav class="main-nav" aria-label="Secciones">
         <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
         <a href="/registro-nodo">Registro</a>
         <a href="/admin">Administración</a>
         <a href="/panel-nodo">Panel del nodo</a>
         <a href="/consulta">Consulta</a>
+        <a href="/homologacion">Homologación</a>
         <a href="/portal-estudiante">Estudiante</a>
         <a href="/auditoria" aria-current="page">Auditoría</a>
         <a href="/reportes">Reportes</a>
@@ -34,9 +36,9 @@
 
   <main id="main" class="wrap">
     <section class="hero">
-      <p class="eyebrow">Seguridad y Trazabilidad</p>
+      <p class="eyebrow">Seguridad y trazabilidad</p>
       <h1>Bitácora de auditoría</h1>
-      <p class="lead">Registro inmutable de todas las consultas realizadas en la red. Permite verificar quién consultó, a qué estudiante, con qué permiso y la fuente de datos empleada.</p>
+      <p class="lead">Registro inmutable de todas las consultas realizadas en la red. Permite verificar quién consultó, a qué estudiante, con qué autorización y la fuente de datos empleada.</p>
     </section>
 
     <div class="grid">
@@ -46,13 +48,13 @@
           <div class="field">
             <label for="cred-type">Tipo de credencial</label>
             <select id="cred-type">
-              <option value="admin">Administrador general (Toda la red)</option>
-              <option value="node">Universidad / Nodo (Solo su institución)</option>
+              <option value="admin">Administrador general (toda la red)</option>
+              <option value="node">Universidad o nodo (solo su institución)</option>
             </select>
           </div>
           <div class="field">
             <label for="cred-value" id="cred-label">Clave de administrador</label>
-            <input id="cred-value" type="password" autocomplete="off" required placeholder="Ingresa tu clave de acceso">
+            <input id="cred-value" type="password" autocomplete="off" required placeholder="Ingrese su clave de acceso">
           </div>
           <div class="field">
             <label for="limit-value">Límite de registros</label>
@@ -74,7 +76,7 @@
       <section class="card" aria-labelledby="info-title">
         <h2 id="info-title">Garantías del registro</h2>
         <ul class="steps">
-          <li><strong>Inmutabilidad:</strong> La Lambda solo tiene permiso <code>PutItem</code> sobre esta tabla; nadie puede borrar ni modificar eventos pasados.</li>
+          <li><strong>Inmutabilidad:</strong> La función Lambda solo puede anexar y leer esta tabla (<code>PutItem</code>, <code>GetItem</code>, <code>Query</code>, <code>Scan</code>); nadie puede borrar ni modificar eventos pasados.</li>
           <li><strong>Trazabilidad completa:</strong> Registra consultas autorizadas y bloqueos de seguridad con su motivo exacto.</li>
           <li><strong>Auditoría de réplicas:</strong> Evidencia si una consulta se resolvió en el nodo origen o mediante tolerancia a fallos.</li>
         </ul>
@@ -101,7 +103,7 @@
               <th scope="col">Nodo origen</th>
               <th scope="col">Resultado</th>
               <th scope="col">Fuente</th>
-              <th scope="col">Motivo / Detalle</th>
+              <th scope="col">Motivo o detalle</th>
             </tr>
           </thead>
           <tbody id="audit-body"></tbody>
@@ -116,6 +118,7 @@
       <p><a href="/docs">Documentación de la API (Swagger)</a></p>
     </div>
   </footer>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

@@ -1,5 +1,5 @@
 // RFHA-IES · sugerencia de homologación por syllabus (HU-14).
-import { $, announce, api, el, errorText, setBusy } from "/static/common.js";
+import { $, announce, api, el, errorText, formatNumber, setBusy } from "/static/common.js";
 
 const LABEL = {
   SUGERIDA_TOTAL: "Reconocimiento total",
@@ -29,8 +29,8 @@ function render(data) {
   const rows = $("#rows");
   rows.replaceChildren();
   data.suggestions.forEach((s) => rows.append(el("tr", {},
-    el("td", {}, `${s.name} (${s.code}, ${s.credits} cr.)`),
-    el("td", {}, s.grade === null ? "—" : String(s.grade)),
+    el("td", {}, `${s.name} (${s.code}, ${s.credits} créditos)`),
+    el("td", { class: "num" }, s.grade === null ? "—" : formatNumber(s.grade, 1)),
     el("td", {}, s.match ? `${s.match.name} (${s.match.code})` : "—"),
     el("td", { class: "num" }, `${Math.round(s.similarity * 100)} %`),
     el("td", {}, LABEL[s.decision] || s.decision),
@@ -42,7 +42,7 @@ $("#hom-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const studentId = $("#student-id").value.trim();
   if (!/^\d{6,15}$/.test(studentId)) {
-    show(422, "Escribe el código del estudiante (solo dígitos).");
+    show(422, "Escriba el código estudiantil (solo dígitos).");
     return;
   }
   const headers = { "X-Node-API-Key": $("#api-key").value.trim() };
@@ -55,7 +55,7 @@ $("#hom-form").addEventListener("submit", async (event) => {
   setBusy(button, false, "", "Sugerir homologación");
   if (result.status === 200) {
     render(result.data);
-    show(200, "Sugerencia generada con el permiso del estudiante.");
+    show(200, "Sugerencia generada con la autorización del estudiante.");
     announce("Sugerencia generada.");
   } else {
     show(result.status, errorText(result, "No se pudo generar la sugerencia."));

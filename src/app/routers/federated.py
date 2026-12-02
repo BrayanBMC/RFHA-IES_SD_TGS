@@ -100,8 +100,8 @@ def academic_history(
         })
 
     if not x_student_consent_token:
-        _log("DENIED", "Falta el token de consentimiento del estudiante")
-        raise HTTPException(status_code=403, detail="Falta el token de consentimiento del estudiante (X-Student-Consent-Token).")
+        _log("DENIED", "Falta el token de autorización del estudiante")
+        raise HTTPException(status_code=403, detail="Falta el token de autorización del estudiante (X-Student-Consent-Token).")
 
     try:
         claims = verify_token(x_student_consent_token, consulting_node["node_id"], tokens)

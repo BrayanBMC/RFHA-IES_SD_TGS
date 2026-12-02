@@ -42,7 +42,7 @@ $("#login-form").addEventListener("submit", async (event) => {
   setMessage("#login-error", "");
   const candidate = { document_number: $("#document_number").value.trim(), password: $("#password").value };
   if (!/^\d{5,15}$/.test(candidate.document_number) || !candidate.password) {
-    setMessage("#login-error", "Escribe tu número de documento (solo dígitos) y tu clave.");
+    setMessage("#login-error", "Escriba su número de documento (solo dígitos) y su clave.");
     $("#document_number").focus();
     return;
   }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,10 +20,15 @@
         <span>RFHA-IES</span>
       </a>
       <nav class="main-nav" aria-label="Secciones">
+        <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
         <a href="/registro-nodo">Registro</a>
         <a href="/admin" aria-current="page">Administración</a>
         <a href="/panel-nodo">Panel del nodo</a>
+        <a href="/consulta">Consulta</a>
+        <a href="/homologacion">Homologación</a>
         <a href="/portal-estudiante">Estudiante</a>
+        <a href="/auditoria">Auditoría</a>
         <a href="/reportes">Reportes</a>
       </nav>
     </div>
@@ -33,16 +38,16 @@
     <section class="hero">
       <p class="eyebrow">Administrador general</p>
       <h1>Solicitudes de nodos</h1>
-      <p class="lead">Revisa las universidades que pidieron unirse y <strong>apruébalas</strong>. Al aprobar se emite su clave de API, que se muestra <strong>una sola vez</strong>.</p>
+      <p class="lead">Revise las universidades que pidieron unirse y <strong>apruébelas</strong>. Al aprobar se emite su clave de API, que se muestra <strong>una sola vez</strong>.</p>
     </section>
 
     <section class="card" aria-labelledby="key-title">
-      <h2 id="key-title">Tu clave de administrador</h2>
+      <h2 id="key-title">Su clave de administrador</h2>
       <p class="error" id="list-error" role="alert" hidden></p>
       <form id="admin-form" novalidate>
         <div class="field">
           <label for="admin-key">Clave de administrador</label>
-          <input id="admin-key" type="password" autocomplete="off" required aria-describedby="admin-key-hint" placeholder="Ingresa tu clave de acceso">
+          <input id="admin-key" type="password" autocomplete="off" required aria-describedby="admin-key-hint" placeholder="Ingrese su clave de acceso">
           <p class="hint" id="admin-key-hint">Clave autorizada de administración de la red.</p>
         </div>
         <div class="field">
@@ -56,15 +61,15 @@
         <div class="field">
           <label for="admin-report-type">Reporte en PDF</label>
           <select id="admin-report-type">
-            <option value="general">Reporte Ejecutivo Completo</option>
-            <option value="auditoria">Bitácora de Auditoría y Trazabilidad</option>
-            <option value="resiliencia">Diagnóstico de Resiliencia y Réplicas</option>
-            <option value="nodos">Directorio de Universidades Federadas</option>
+            <option value="general">Reporte ejecutivo completo</option>
+            <option value="auditoria">Bitácora de auditoría y trazabilidad</option>
+            <option value="resiliencia">Diagnóstico de resiliencia y réplicas</option>
+            <option value="nodos">Directorio de universidades federadas</option>
           </select>
         </div>
         <div class="btn-row">
           <button type="submit" class="btn primary" id="btn-load">Cargar solicitudes</button>
-          <button type="button" class="btn" id="btn-download-pdf">⬇ Descargar Reporte PDF</button>
+          <button type="button" class="btn" id="btn-download-pdf">⬇ Descargar reporte PDF</button>
         </div>
       </form>
     </section>
@@ -76,7 +81,7 @@
         <div><dt>Código del nodo</dt><dd><code id="key-node" class="big"></code></dd></div>
         <div><dt>API Key (se muestra una sola vez)</dt><dd><code id="key-value" class="big"></code></dd></div>
       </dl>
-      <p class="hint">Entrégala a la universidad por un canal seguro. En la base de datos solo queda su huella SHA-256, por eso no se puede recuperar.</p>
+      <p class="hint">Entréguela a la universidad por un canal seguro. En la base de datos solo queda su huella SHA-256, por eso no se puede recuperar.</p>
       <div class="btn-row">
         <button type="button" class="btn" id="btn-copy-key">Copiar API Key</button>
         <button type="button" class="btn ghost" id="btn-hide-key">Ocultar</button>
@@ -106,6 +111,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

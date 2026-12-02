@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reportes Ejecutivos · RFHA-IES</title>
+  <title>Reportes ejecutivos · RFHA-IES</title>
   <meta name="description" content="Genera y descarga reportes PDF especializados de la red federada RFHA-IES.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
@@ -21,11 +21,13 @@
       </a>
       <nav class="main-nav" aria-label="Secciones">
         <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
         <a href="/registro-nodo">Registro</a>
         <a href="/admin">Administración</a>
         <a href="/panel-nodo">Panel del nodo</a>
-        <a href="/portal-estudiante">Estudiante</a>
         <a href="/consulta">Consulta</a>
+        <a href="/homologacion">Homologación</a>
+        <a href="/portal-estudiante">Estudiante</a>
         <a href="/auditoria">Auditoría</a>
         <a href="/reportes" aria-current="page">Reportes</a>
       </nav>
@@ -35,34 +37,34 @@
   <main id="main" class="wrap">
     <section class="hero">
       <p class="eyebrow">Administrador general</p>
-      <h1>Reportes Ejecutivos</h1>
-      <p class="lead">Genera y descarga los informes consolidados de la red en formato PDF oficial.</p>
+      <h1>Reportes ejecutivos</h1>
+      <p class="lead">Genere y descargue los informes consolidados de la red en formato PDF oficial.</p>
     </section>
 
     <section class="card" aria-labelledby="report-title">
-      <h2 id="report-title">Generación de Reporte</h2>
+      <h2 id="report-title">Generación de reportes</h2>
       <p class="error" id="error-msg" role="alert" hidden></p>
 
       <form id="report-form" novalidate>
         <div class="field">
           <label for="report-type">Tipo de reporte</label>
           <select id="report-type">
-            <option value="general">Reporte Ejecutivo Completo (Red, Consultas y Auditoría)</option>
-            <option value="auditoria">Bitácora de Auditoría y Trazabilidad</option>
-            <option value="resiliencia">Diagnóstico de Resiliencia y Réplicas</option>
-            <option value="nodos">Directorio de Universidades Federadas</option>
+            <option value="general">Reporte ejecutivo completo (red, consultas y auditoría)</option>
+            <option value="auditoria">Bitácora de auditoría y trazabilidad</option>
+            <option value="resiliencia">Diagnóstico de resiliencia y réplicas</option>
+            <option value="nodos">Directorio de universidades federadas</option>
           </select>
         </div>
 
         <div class="field">
           <label for="admin-key">Clave de administrador</label>
           <input id="admin-key" type="password" autocomplete="off" required
-                 aria-describedby="admin-key-hint" placeholder="Ingresa tu clave de acceso">
+                 aria-describedby="admin-key-hint" placeholder="Ingrese su clave de acceso">
           <p class="hint" id="admin-key-hint">Clave autorizada de administración de la red.</p>
         </div>
 
         <button type="submit" class="btn primary" id="btn-download">
-          Generar y Descargar Reporte PDF
+          Generar y descargar reporte PDF
         </button>
       </form>
 
@@ -80,6 +82,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

@@ -20,7 +20,7 @@ def test_formulario_registro_nodo_se_sirve_con_cabeceras_de_seguridad():
 
 def test_formulario_es_accesible_en_lo_basico():
     html = client.get("/registro-nodo").text
-    assert 'lang="es"' in html
+    assert 'lang="es-CO"' in html
     assert 'name="viewport"' in html
     assert "skip-link" in html
     # cada campo tiene su etiqueta asociada

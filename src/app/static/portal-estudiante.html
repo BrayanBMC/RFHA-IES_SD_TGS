@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,10 +20,15 @@
         <span>RFHA-IES</span>
       </a>
       <nav class="main-nav" aria-label="Secciones">
+        <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
         <a href="/registro-nodo">Registro</a>
         <a href="/admin">Administración</a>
         <a href="/panel-nodo">Panel del nodo</a>
+        <a href="/consulta">Consulta</a>
+        <a href="/homologacion">Homologación</a>
         <a href="/portal-estudiante" aria-current="page">Estudiante</a>
+        <a href="/auditoria">Auditoría</a>
         <a href="/reportes">Reportes</a>
       </nav>
     </div>
@@ -32,8 +37,8 @@
   <main id="main" class="wrap">
     <section class="hero">
       <p class="eyebrow">Portal del estudiante</p>
-      <h1>Tu consentimiento, bajo tu control</h1>
-      <p class="lead">Elige <strong>qué universidad</strong> puede consultar tu historial. La autorización dura <strong>24 horas</strong> y puedes <strong>revocarla</strong> cuando quieras.</p>
+      <h1>Su autorización, bajo su control</h1>
+      <p class="lead">Elija <strong>qué universidad</strong> puede consultar su historial. La autorización dura <strong>24 horas</strong> y usted puede <strong>revocarla</strong> cuando quiera.</p>
     </section>
 
     <section class="card" id="login-card" aria-labelledby="login-title">
@@ -41,14 +46,14 @@
       <p class="error" id="login-error" role="alert" hidden></p>
       <form id="login-form" novalidate>
         <div class="field">
-          <label for="document_number">Número de documento</label>
+          <label for="document_number">Número de documento (cédula de ciudadanía)</label>
           <input id="document_number" type="text" inputmode="numeric" autocomplete="username" required aria-describedby="doc-hint">
           <p class="hint" id="doc-hint">Solo números, entre 5 y 15 dígitos.</p>
         </div>
         <div class="field">
           <label for="password">Clave</label>
           <input id="password" type="password" autocomplete="current-password" required aria-describedby="pass-hint">
-          <p class="hint" id="pass-hint">La definió tu universidad al cargar tu historial.</p>
+          <p class="hint" id="pass-hint">La definió su universidad al cargar su historial.</p>
         </div>
         <button type="submit" class="btn primary" id="btn-login">Ingresar</button>
       </form>
@@ -70,8 +75,8 @@
           <fieldset class="tools">
             <legend>Qué puede ver esa universidad</legend>
             <label><input type="checkbox" checked disabled> Mi historial académico</label>
-            <label><input type="checkbox" id="scope-syllabus"> Los syllabus de las materias que aprobé</label>
-            <label><input type="checkbox" id="scope-homologacion"> Una sugerencia de homologación de mis materias</label>
+            <label><input type="checkbox" id="scope-syllabus"> Los syllabus de las asignaturas que aprobé</label>
+            <label><input type="checkbox" id="scope-homologacion"> Una sugerencia de homologación de mis asignaturas</label>
           </fieldset>
           <button type="submit" class="btn primary" id="btn-token">Generar autorización</button>
         </form>
@@ -79,7 +84,7 @@
         <div id="token-result" hidden>
           <h3 id="token-result-title">Autorización creada</h3>
           <p id="token-summary"></p>
-          <label for="token-value">Token (entrégalo solo a esa universidad)</label>
+          <label for="token-value">Token (entréguelo solo a esa universidad)</label>
           <textarea id="token-value" rows="5" readonly></textarea>
           <div class="btn-row">
             <button type="button" class="btn" id="btn-copy-token">Copiar token</button>
@@ -88,8 +93,8 @@
       </section>
 
       <section class="card" aria-labelledby="list-title">
-        <h2 id="list-title">Tus autorizaciones</h2>
-        <p class="empty" id="empty-msg" hidden>Aún no has autorizado a ninguna universidad.</p>
+        <h2 id="list-title">Sus autorizaciones</h2>
+        <p class="empty" id="empty-msg" hidden>Aún no ha autorizado a ninguna universidad.</p>
         <div class="table-wrap" id="table-wrap">
           <table>
             <caption class="sr-only">Tokens emitidos</caption>
@@ -111,6 +116,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

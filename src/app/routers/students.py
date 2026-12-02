@@ -54,7 +54,7 @@ def authenticate_student(credentials: StudentCredentials, records: RecordReposit
     state = tokens.get(key) or {}
     if int(state.get("locked_until", 0)) > now:
         minutes = (int(state["locked_until"]) - now + 59) // 60
-        raise HTTPException(status_code=429, detail=f"Demasiados intentos fallidos. Espera {minutes} min e inténtalo de nuevo.")
+        raise HTTPException(status_code=429, detail=f"Demasiados intentos fallidos. Espere {minutes} min e inténtelo de nuevo.")
     if state and int(state.get("ttl", 0)) <= now:
         tokens.put(_cleared(key, now))  # la ventana de 15 minutos venció: se empieza de cero
 
@@ -77,7 +77,7 @@ def authenticate_student(credentials: StudentCredentials, records: RecordReposit
         raise HTTPException(status_code=429, detail="Demasiados intentos fallidos. La cédula queda bloqueada 15 minutos.")
     left = MAX_ATTEMPTS - attempts
     raise HTTPException(
-        status_code=401, detail=f"Cédula o clave incorrecta. Te quedan {left} intento{'s' if left != 1 else ''}."
+        status_code=401, detail=f"Cédula o clave incorrecta. Le quedan {left} intento{'s' if left != 1 else ''}."
     )
 
 
@@ -143,10 +143,10 @@ def revoke_token(
     records: RecordRepository = Depends(get_record_repository),
     tokens: TokenRepository = Depends(get_token_repository),
 ) -> RevokeResponse:
-    """HU-05: revoca el consentimiento. El jti queda en la lista negra y el token deja de servir al instante."""
+    """HU-05: revoca la autorización. El jti queda en la lista negra y el token deja de servir al instante."""
     authenticate_student(body, records, tokens)
     item = tokens.get(jti) if re.fullmatch(JTI_PATTERN, jti) else None
     if item is None or item["document_number"] != body.document_number:
         raise HTTPException(status_code=404, detail="Token no encontrado.")  # igual si es de otra persona
     tokens.revoke(jti)  # idempotente
-    return RevokeResponse(jti=jti, status="REVOCADO", message="Consentimiento revocado. Ese token ya no abre el historial.")
+    return RevokeResponse(jti=jti, status="REVOCADO", message="Autorización revocada. Ese token ya no abre el historial.")

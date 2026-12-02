@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Consulta de historial · RFHA-IES</title>
-  <meta name="description" content="Una universidad activa consulta el historial de un estudiante con el permiso de este.">
+  <title>Consulta del historial académico · RFHA-IES</title>
+  <meta name="description" content="Una universidad activa consulta el historial académico completo de un estudiante con la autorización de este.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
@@ -21,9 +21,14 @@
       </a>
       <nav class="main-nav" aria-label="Secciones">
         <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
+        <a href="/registro-nodo">Registro</a>
+        <a href="/admin">Administración</a>
         <a href="/panel-nodo">Panel del nodo</a>
-        <a href="/portal-estudiante">Estudiante</a>
         <a href="/consulta" aria-current="page">Consulta</a>
+        <a href="/homologacion">Homologación</a>
+        <a href="/portal-estudiante">Estudiante</a>
+        <a href="/auditoria">Auditoría</a>
         <a href="/reportes">Reportes</a>
       </nav>
     </div>
@@ -32,8 +37,8 @@
   <main id="main" class="wrap">
     <section class="hero">
       <p class="eyebrow">Universidad (nodo activo)</p>
-      <h1>Consulta de historial</h1>
-      <p class="lead">Consulta el historial de un estudiante de <strong>cualquier</strong> universidad de la red. Solo se entrega si el estudiante te autorizó con un token dirigido a <strong>tu</strong> universidad.</p>
+      <h1>Consulta del historial académico</h1>
+      <p class="lead">Consulte el historial académico completo de un estudiante de <strong>cualquier</strong> universidad de la red: sus datos, las asignaturas que ha visto por periodo, las que le faltan de su plan de estudios y lo que podría homologar en su universidad. Solo se entrega si el estudiante autorizó a <strong>su</strong> universidad.</p>
     </section>
 
     <div class="grid">
@@ -41,22 +46,22 @@
         <h2 id="q-title">Solicitud</h2>
         <form id="query-form" novalidate>
           <div class="field">
-            <label for="api-key">API Key de tu universidad</label>
+            <label for="api-key">API Key de su universidad</label>
             <input id="api-key" type="password" autocomplete="off" required>
           </div>
           <div class="field">
-            <label for="student-id">Código del estudiante</label>
+            <label for="student-id">Código estudiantil</label>
             <input id="student-id" type="text" inputmode="numeric" autocomplete="off" required placeholder="20262678029">
           </div>
           <div class="field">
-            <label for="token">Token del estudiante</label>
+            <label for="token">Token de autorización del estudiante</label>
             <textarea id="token" rows="5" spellcheck="false" aria-describedby="token-hint"></textarea>
-            <p class="hint" id="token-hint">Lo genera el estudiante en su portal. Déjalo vacío para ver el rechazo.</p>
+            <p class="hint" id="token-hint">Lo genera el estudiante en su portal. Si lo deja vacío, verá el rechazo.</p>
           </div>
           <div class="field">
             <label class="checkbox-field">
               <input id="simulate-down" type="checkbox">
-              <span>Simular indisponibilidad del nodo titular (conmutar a réplica de respaldo)</span>
+              <span>Simular que el nodo de origen no está disponible (la respuesta llega desde la réplica)</span>
             </label>
           </div>
           <button type="submit" class="btn primary" id="btn-query">Consultar historial</button>
@@ -66,12 +71,13 @@
       <section class="card" aria-labelledby="c-title">
         <h2 id="c-title">Controles del middleware</h2>
         <ol class="steps">
-          <li>API Key de tu universidad válida.</li>
+          <li>API Key de su universidad válida.</li>
           <li>Token presente, con firma y vigencia válidas.</li>
-          <li>Token dirigido a tu universidad y no revocado.</li>
-          <li>Token del mismo estudiante que consultas.</li>
+          <li>Token dirigido a su universidad y no revocado.</li>
+          <li>Token del mismo estudiante que se consulta.</li>
           <li>Historial encontrado y con la firma íntegra.</li>
-          <li>Plan de estudios: se cruza con el catálogo de syllabus de la universidad de origen para mostrar también las materias pendientes.</li>
+          <li>Plan de estudios: el historial se cruza con el catálogo de syllabus de la universidad de origen para mostrar también las asignaturas pendientes.</li>
+          <li>Homologación: si el estudiante la autorizó, se compara cada asignatura aprobada con el catálogo de su universidad.</li>
         </ol>
       </section>
     </div>
@@ -82,35 +88,45 @@
         <span class="http" id="status-chip"></span>
         <p id="result-message"></p>
       </div>
+
       <div id="record" hidden>
+        <h3>Datos del estudiante</h3>
         <dl class="summary">
           <div><dt>Estudiante</dt><dd id="out-name"></dd></div>
-          <div><dt>Programa</dt><dd id="out-program"></dd></div>
-          <div><dt>Universidad de origen</dt><dd><code id="out-node"></code></dd></div>
-          <div><dt>Fuente de datos</dt><dd id="out-source"></dd></div>
-          <div><dt>Promedio</dt><dd id="out-gpa"></dd></div>
-          <div><dt>Créditos aprobados</dt><dd id="out-credits"></dd></div>
+          <div><dt>Código estudiantil</dt><dd><code id="out-code"></code></dd></div>
+          <div><dt>Programa académico</dt><dd id="out-program"></dd></div>
+          <div><dt>Facultad</dt><dd id="out-faculty">—</dd></div>
+          <div><dt>Estado académico</dt><dd id="out-status"></dd></div>
+          <div><dt>Universidad de origen</dt><dd><span id="out-origin-name"></span> <code id="out-node"></code></dd></div>
+          <div><dt>Fuente de los datos</dt><dd id="out-source"></dd></div>
+          <div><dt>Integridad del historial</dt><dd>Firma digital verificada</dd></div>
         </dl>
-        <div class="table-wrap">
-          <table>
-            <caption class="sr-only">Asignaturas</caption>
-            <thead><tr><th scope="col">Código</th><th scope="col">Asignatura</th><th scope="col">Semestre</th><th scope="col" class="num">Créditos</th><th scope="col" class="num">Nota</th><th scope="col">Estado</th></tr></thead>
-            <tbody id="courses-body"></tbody>
-          </table>
-        </div>
+
+        <h3>Resumen académico</h3>
+        <dl class="summary">
+          <div><dt>Promedio ponderado acumulado</dt><dd id="out-gpa"></dd></div>
+          <div><dt>Créditos aprobados</dt><dd id="out-credits"></dd></div>
+          <div><dt>Avance del plan de estudios</dt><dd id="out-progress">—</dd></div>
+          <div><dt>Semestre que cursa</dt><dd id="out-level">—</dd></div>
+          <div><dt>Periodos académicos cursados</dt><dd id="out-terms"></dd></div>
+          <div><dt>Asignaturas</dt><dd id="out-counts">—</dd></div>
+        </dl>
+        <progress id="plan-progress" max="100" value="0" aria-label="Avance del plan de estudios"></progress>
+
+        <h3>Historial académico por periodo</h3>
+        <div id="periods"></div>
 
         <section aria-labelledby="plan-title" id="plan" hidden>
-          <h3 id="plan-title">Plan de estudios completo (syllabus)</h3>
+          <h3 id="plan-title">Plan de estudios completo (asignaturas vistas y pendientes)</h3>
           <p class="hint" id="plan-summary"></p>
-          <progress id="plan-progress" max="100" value="0" aria-label="Avance del plan de estudios"></progress>
-          <div class="table-wrap">
-            <table>
-              <caption class="sr-only">Todas las materias del plan: vistas y pendientes</caption>
-              <thead><tr><th scope="col">Sem. plan</th><th scope="col">Código</th><th scope="col">Asignatura</th><th scope="col" class="num">Créditos</th><th scope="col">Estado</th><th scope="col" class="num">Nota</th><th scope="col">Cursada en</th><th scope="col">Syllabus</th></tr></thead>
-              <tbody id="plan-body"></tbody>
-            </table>
-          </div>
+          <div id="plan-semesters"></div>
           <div id="syllabus-detail" class="syllabus-detail" hidden tabindex="-1"></div>
+        </section>
+
+        <section aria-labelledby="hom-title" id="homologation">
+          <h3 id="hom-title">Homologación sugerida en su universidad</h3>
+          <p class="hint" id="hom-summary"></p>
+          <div id="hom-table"></div>
         </section>
       </div>
     </section>
@@ -124,6 +140,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

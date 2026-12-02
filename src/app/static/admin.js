@@ -66,7 +66,7 @@ $("#admin-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   adminKey = $("#admin-key").value.trim();
   if (!adminKey) {
-    setMessage("#list-error", "Escribe la clave de administrador.");
+    setMessage("#list-error", "Escriba la clave de administrador.");
     $("#admin-key").focus();
     return;
   }
@@ -86,13 +86,13 @@ $("#btn-hide-key").addEventListener("click", () => {
 $("#btn-download-pdf").addEventListener("click", async () => {
   const key = $("#admin-key").value.trim();
   if (!key) {
-    setMessage("#list-error", "Escribe la clave de administrador para descargar el reporte.");
+    setMessage("#list-error", "Escriba la clave de administrador para descargar el reporte.");
     $("#admin-key").focus();
     return;
   }
   const reportType = $("#admin-report-type") ? $("#admin-report-type").value : "general";
   const btn = $("#btn-download-pdf");
-  setBusy(btn, true, "Generando PDF…", "⬇ Descargar Reporte PDF");
+  setBusy(btn, true, "Generando PDF…", "⬇ Descargar reporte PDF");
   try {
     const res = await fetch(`/api/v1/admin/reports/network-summary?type=${encodeURIComponent(reportType)}`, {
       headers: { "X-Admin-Key": key }
@@ -115,6 +115,6 @@ $("#btn-download-pdf").addEventListener("click", async () => {
   } catch (e) {
     setMessage("#list-error", e.message || "Error al generar el reporte PDF.");
   } finally {
-    setBusy(btn, false, "", "⬇ Descargar Reporte PDF");
+    setBusy(btn, false, "", "⬇ Descargar reporte PDF");
   }
 });

@@ -66,7 +66,7 @@ def own_catalog(node: dict = Depends(require_node), syllabi: SyllabusRepository 
 def set_rules(
     rules: HomologationRules, node: dict = Depends(require_node), nodes: NodeRepository = Depends(get_node_repository)
 ) -> HomologationRules:
-    """HU-14: cada universidad define sus reglas de reconocimiento de materias."""
+    """HU-14: cada universidad define sus reglas de reconocimiento de asignaturas."""
     nodes.update_node(node["node_id"], {"homologation_rules": rules.model_dump()})
     return rules
 
@@ -112,7 +112,7 @@ def _authorize(
         raise HTTPException(status_code=403, detail=reason)
 
     if not token:
-        deny("Falta el token de consentimiento del estudiante (X-Student-Consent-Token).")
+        deny("Falta el token de autorización del estudiante (X-Student-Consent-Token).")
     try:
         claims = verify_token(token, node["node_id"], tokens)
     except TokenError as error:
@@ -169,7 +169,7 @@ def student_syllabi(
     tokens: TokenRepository = Depends(get_token_repository),
     audits: AuditRepository = Depends(get_audit_repository),
 ) -> dict:
-    """HU-13: los syllabus (con la versión que cursó) de las materias aprobadas del estudiante. Alcance `syllabus`."""
+    """HU-13: los syllabus (con la versión que cursó) de las asignaturas aprobadas del estudiante. Alcance `syllabus`."""
     claims = _authorize(request, student_id, "syllabus", "Syllabus", node, x_student_consent_token, tokens, audits)
     record, source = _load_record(claims["origin"], student_id, records, replicas)
     by_version, latest = _origin_index(claims["origin"], syllabi)
@@ -183,7 +183,7 @@ def student_syllabi(
     audits.record_log({
         "log_id": f"AUDIT-{uuid.uuid4().hex[:12].upper()}", "timestamp": datetime.now(timezone.utc).isoformat(),
         "consulting_node_id": node["node_id"], "target_student_id": student_id, "origin_node_id": claims["origin"],
-        "outcome": "SUCCESS", "reason": f"Syllabus: {len(result)} materias", "data_source": source,
+        "outcome": "SUCCESS", "reason": f"Syllabus: {len(result)} asignaturas", "data_source": source,
         "client_ip": request.client.host if request.client else "unknown",
     })
     return {"student_id": student_id, "origin_node_id": claims["origin"], "data_source": source, "courses": result}
@@ -201,7 +201,7 @@ def homologation(
     tokens: TokenRepository = Depends(get_token_repository),
     audits: AuditRepository = Depends(get_audit_repository),
 ) -> dict:
-    """HU-14: sugerencia de homologación de las materias aprobadas frente al catálogo de LA UNIVERSIDAD QUE CONSULTA.
+    """HU-14: sugerencia de homologación de las asignaturas aprobadas frente al catálogo de LA UNIVERSIDAD QUE CONSULTA.
 
     Alcance `homologacion`. Usa las reglas de esa universidad. Es una sugerencia: decide una persona.
     """
@@ -211,7 +211,7 @@ def homologation(
     catalog = [_plain(i) for i in syllabi.list_by_node(node["node_id"])]
     rules = HomologationRules(**(_plain(node.get("homologation_rules")) or {}))
 
-    # Una materia repetida cuenta una sola vez: se toma la aprobación más reciente.
+    # Una asignatura repetida cuenta una sola vez: se toma la aprobación más reciente.
     approved = {}
     for course in sorted(_approved(record), key=lambda c: c["semester"]):
         approved[course["code"]] = course
@@ -242,7 +242,7 @@ PENDING = "PENDIENTE"
 
 
 def _best_attempt(courses: list[dict]) -> dict:
-    """De varios intentos de una misma materia: aprobada primero, luego en curso, reprobada, retirada; el más reciente gana."""
+    """De varios intentos de una misma asignatura: aprobada primero, luego en curso, reprobada, cancelada (RETIRADA); el más reciente gana."""
     return max(courses, key=lambda c: (STATUS_RANK.get(c.get("status"), 0), c["semester"]))
 
 
@@ -257,8 +257,9 @@ def student_curriculum(
     syllabi: SyllabusRepository = Depends(get_syllabus_repository),
     tokens: TokenRepository = Depends(get_token_repository),
     audits: AuditRepository = Depends(get_audit_repository),
+    nodes: NodeRepository = Depends(get_node_repository),
 ) -> dict:
-    """El plan de estudios completo del estudiante: las materias que ya vio y las que le faltan (PENDIENTE).
+    """El plan de estudios completo del estudiante: las asignaturas que ya vio y las que le faltan (PENDIENTE).
 
     Cruza el historial con el catálogo de syllabus de su universidad de origen (versiones vigentes de su programa).
     Alcance `historial`, el mismo del historial académico.
@@ -282,7 +283,7 @@ def student_curriculum(
             "attempts": len(taken.get(code, [])), "syllabus_version_current": item["version"],
             "syllabus_version_taken": version_taken, "in_plan": True,
         })
-    for code, attempts in taken.items():  # materias cursadas que ya no están en el plan vigente (se muestran aparte)
+    for code, attempts in taken.items():  # asignaturas cursadas que ya no están en el plan vigente (se muestran aparte)
         if code not in plan:
             best = _best_attempt(attempts)
             rows.append({
@@ -303,14 +304,18 @@ def student_curriculum(
         "outcome": "SUCCESS", "reason": f"Plan de estudios: {counts['APROBADA']} aprobadas, {counts[PENDING]} pendientes",
         "data_source": source, "client_ip": request.client.host if request.client else "unknown",
     })
+    origin = nodes.get_node(claims["origin"]) or {}
     return {
         "student_id": student_id, "student_name": record["full_name"], "program": record["program"],
-        "origin_node_id": claims["origin"], "data_source": source,
+        "academic_status": record.get("academic_status"), "faculty": next((p["faculty"] for p in plan.values()), None),
+        "origin_node_id": claims["origin"], "origin_node_name": origin.get("name"), "data_source": source,
         "summary": {
+            "plan_semesters": max((r["plan_semester"] for r in in_plan), default=0),
+            "terms_taken": len({c["semester"] for c in record["courses"]}),
             "plan_courses": len(in_plan), "counts": counts, "credits_total": credits_total, "credits_approved": credits_approved,
             "progress_percent": round(100 * credits_approved / credits_total, 1) if credits_total else 0.0,
             "current_plan_semester": max((r["plan_semester"] for r in in_plan if r["status"] in ("APROBADA", "EN_CURSO")), default=0),
         },
         "courses": rows,
-        "notice": "El plan sale del catálogo de syllabus vigente de la universidad de origen; cada materia se puede abrir en /api/v1/syllabus/{universidad}/{código}.",
+        "notice": "El plan sale del catálogo de syllabus vigente de la universidad de origen; cada asignatura se puede abrir en /api/v1/syllabus/{universidad}/{código}.",
     }

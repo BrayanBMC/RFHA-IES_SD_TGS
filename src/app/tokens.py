@@ -26,7 +26,7 @@ DEFAULT_SCOPES = ["historial"]
 
 
 def token_scopes(claims: dict) -> list[str]:
-    """Alcance del permiso. Los tokens sin claim `scp` (anteriores a HU-13) solo cubren el historial."""
+    """Alcance de la autorización. Los tokens sin claim `scp` (anteriores a HU-13) solo cubren el historial."""
     return claims.get("scp", DEFAULT_SCOPES)
 
 

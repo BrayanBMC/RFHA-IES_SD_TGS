@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Registro de universidad · RFHA-IES</title>
-  <meta name="description" content="Solicita el alta de tu universidad como nodo de la Red Federada de Historiales Académicos.">
+  <meta name="description" content="Solicite el alta de su universidad como nodo de la Red Federada de Historiales Académicos.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
@@ -20,10 +20,15 @@
         <span>RFHA-IES</span>
       </a>
       <nav class="main-nav" aria-label="Secciones">
+        <a href="/">Inicio</a>
+        <a href="/exposicion">Exposición</a>
         <a href="/registro-nodo" aria-current="page">Registro</a>
         <a href="/admin">Administración</a>
         <a href="/panel-nodo">Panel del nodo</a>
+        <a href="/consulta">Consulta</a>
+        <a href="/homologacion">Homologación</a>
         <a href="/portal-estudiante">Estudiante</a>
+        <a href="/auditoria">Auditoría</a>
         <a href="/reportes">Reportes</a>
       </nav>
     </div>
@@ -33,7 +38,7 @@
     <section class="hero">
       <p class="eyebrow">Alta de institución</p>
       <h1>Registro de universidad</h1>
-      <p class="lead">Solicita que tu institución se una a la red como <strong>nodo federado</strong>. Un administrador de la red revisará la solicitud antes de activarla.</p>
+      <p class="lead">Solicite que su institución se una a la red como <strong>nodo federado</strong>. Un administrador de la red revisará la solicitud antes de activarla.</p>
     </section>
 
     <div class="grid">
@@ -64,7 +69,7 @@
           </div>
 
           <div class="field">
-            <label for="contact_email">Correo de contacto</label>
+            <label for="contact_email">Correo electrónico de contacto</label>
             <input id="contact_email" name="contact_email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="admisiones@unal.edu.co" aria-describedby="email-hint email-error">
             <p class="hint" id="email-hint">Correo institucional del responsable del nodo.</p>
             <p class="error" id="email-error" hidden></p>
@@ -77,11 +82,11 @@
       <section class="card" aria-labelledby="steps-title">
         <h2 id="steps-title">Qué pasa después</h2>
         <ol class="steps">
-          <li><strong>Solicitud recibida.</strong> Queda en estado <em>Pendiente de aprobación</em> y recibes un código de nodo.</li>
+          <li><strong>Solicitud recibida.</strong> Queda en estado <em>Pendiente de aprobación</em> y usted recibe un código de nodo.</li>
           <li><strong>Revisión.</strong> El administrador general valida la institución.</li>
-          <li><strong>Activación.</strong> Si se aprueba, se emite la clave de API del nodo y ya puedes cargar historiales.</li>
+          <li><strong>Activación.</strong> Si se aprueba, se emite la clave de API del nodo y la institución ya puede cargar historiales.</li>
         </ol>
-        <p class="hint">Tus datos solo se usan para registrar el nodo en la red.</p>
+        <p class="hint">Sus datos solo se usan para registrar el nodo en la red.</p>
       </section>
     </div>
 
@@ -98,7 +103,7 @@
         <div><dt>Dominio</dt><dd id="out-domain"></dd></div>
         <div><dt>Contacto</dt><dd id="out-email"></dd></div>
       </dl>
-      <p class="hint">Guarda el código del nodo: lo necesitarás para seguir el estado de la solicitud.</p>
+      <p class="hint">Guarde el código del nodo: lo necesitará para seguir el estado de la solicitud.</p>
       <div class="btn-row">
         <button type="button" class="btn" id="btn-copy">Copiar código</button>
         <button type="button" class="btn ghost" id="btn-again">Registrar otra institución</button>
@@ -114,6 +119,7 @@
   </footer>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="polite"></p>
+  <script src="/exposicion/static/catalogo_ejemplo.js"></script>
   <script src="/exposicion/static/datos.js"></script>
   <script src="/exposicion/static/ejemplo.js"></script>
 </body>

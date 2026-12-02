@@ -4,23 +4,30 @@
 const $ = (selector) => document.querySelector(selector);
 const ENDPOINT = "/api/v1/nodes/register";
 
+// En el celular el menú se desliza de lado: la página actual queda a la vista (igual que en common.js).
+{
+  const nav = document.querySelector(".main-nav");
+  const current = nav && nav.querySelector('a[aria-current="page"]');
+  if (current && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+}
+
 // Mismas reglas que el servidor (src/app/models.py). El servidor siempre vuelve a validar.
 const RULES = {
   nit: {
     test: (v) => /^\d{6,12}(-\d)?$/.test(v),
-    message: "Escribe entre 6 y 12 dígitos, con dígito de verificación opcional. Ejemplo: 899999063-3.",
+    message: "Escriba entre 6 y 12 dígitos, con dígito de verificación opcional. Ejemplo: 899999063-3.",
   },
   name: {
     test: (v) => v.length >= 3 && v.length <= 200,
-    message: "Escribe el nombre oficial de la institución (entre 3 y 200 caracteres).",
+    message: "Escriba el nombre oficial de la institución (entre 3 y 200 caracteres).",
   },
   domain: {
     test: (v) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(v) && v.length <= 253,
-    message: "Escribe solo el dominio, sin «https://» ni rutas. Ejemplo: unal.edu.co.",
+    message: "Escriba solo el dominio, sin «https://» ni rutas. Ejemplo: unal.edu.co.",
   },
   contact_email: {
     test: (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) && v.length <= 254,
-    message: "Escribe un correo válido. Ejemplo: admisiones@unal.edu.co.",
+    message: "Escriba un correo electrónico válido. Ejemplo: admisiones@unal.edu.co.",
   },
 };
 const FIELD_ERROR_ID = { nit: "nit-error", name: "name-error", domain: "domain-error", contact_email: "email-error" };
@@ -98,7 +105,7 @@ function showServerValidation(detail) {
       shown = true;
     }
   });
-  if (!shown) setFormError("Los datos enviados no son válidos. Revísalos e inténtalo de nuevo.");
+  if (!shown) setFormError("Los datos enviados no son válidos. Revíselos e inténtelo de nuevo.");
 }
 
 async function onSubmit(event) {
@@ -129,10 +136,10 @@ async function onSubmit(event) {
       showServerValidation(payload.detail);
       announce("Hay campos por corregir.");
     } else {
-      setFormError("No se pudo registrar la solicitud. Inténtalo de nuevo en unos minutos.");
+      setFormError("No se pudo registrar la solicitud. Inténtelo de nuevo en unos minutos.");
     }
   } catch {
-    setFormError("No se pudo conectar con el servidor. Revisa tu conexión; lo que escribiste se conserva.");
+    setFormError("No se pudo conectar con el servidor. Revise su conexión; lo que escribió se conserva.");
     announce("Error de conexión.");
   } finally {
     submit.disabled = false;
@@ -145,7 +152,7 @@ async function copyCode() {
     await navigator.clipboard.writeText(lastNodeId);
     announce("Código copiado al portapapeles.");
   } catch {
-    announce("No se pudo copiar. Selecciona el código manualmente.");
+    announce("No se pudo copiar. Seleccione el código manualmente.");
   }
 }
 

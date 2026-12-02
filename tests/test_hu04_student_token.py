@@ -152,14 +152,14 @@ def wrong(api, doc, origin):
 def test_al_quinto_intento_fallido_la_cedula_se_bloquea(api, synced_student):
     origin, credentials = synced_student
     doc = credentials["document_number"]
-    assert wrong(api, doc, origin).json()["detail"].endswith("Te quedan 4 intentos.")
+    assert wrong(api, doc, origin).json()["detail"].endswith("Le quedan 4 intentos.")
     for _ in range(3):
         assert wrong(api, doc, origin).status_code == 401
     assert wrong(api, doc, origin).status_code == 429  # quinto fallo
     # bloqueada: ni siquiera la clave correcta entra
     blocked = request_token(api, credentials, origin)
     assert blocked.status_code == 429
-    assert "Espera" in blocked.json()["detail"]
+    assert "Espere" in blocked.json()["detail"]  # texto corregido a «usted» (REV-UI); el código 429 no cambia
 
 
 def test_un_ingreso_correcto_reinicia_el_contador(api, synced_student):
@@ -168,7 +168,7 @@ def test_un_ingreso_correcto_reinicia_el_contador(api, synced_student):
     for _ in range(4):
         wrong(api, doc, origin)
     assert request_token(api, credentials, origin).status_code == 201
-    assert wrong(api, doc, origin).json()["detail"].endswith("Te quedan 4 intentos.")
+    assert wrong(api, doc, origin).json()["detail"].endswith("Le quedan 4 intentos.")
 
 
 def test_el_bloqueo_es_por_cedula_y_vale_tambien_para_cedulas_inexistentes(api, synced_student):

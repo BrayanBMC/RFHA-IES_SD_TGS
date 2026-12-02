@@ -122,9 +122,10 @@ def test_endpoint_de_cobertura(api):
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node no está instalado")
 def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(api, tmp_path):
     script = (
-        (STATIC_DIR / "datos.js").read_text(encoding="utf-8")
+        (STATIC_DIR / "catalogo_ejemplo.js").read_text(encoding="utf-8")
+        + (STATIC_DIR / "datos.js").read_text(encoding="utf-8")
         + '\nconst est = {id: "91234567890", doc: "8123456789", pwd: "Demo-abcde-2026", name: "Estudiante Demo ABCDE"};'
-        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), estudiante: estudianteDemo(est), alumnos: estudiantesAleatorios(40)}));"
+        + "\nconsole.log(JSON.stringify({catalogos: catalogos(), reglas: reglasDestino(), estudiante: estudianteDemo(est), alumnos: estudiantesAleatorios(90)}));"
     )
     file = tmp_path / "datos.js"
     file.write_text(script, encoding="utf-8")
@@ -145,26 +146,29 @@ def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(a
     assert api.post("/api/v1/node/sync-records", headers=key_a, json={"records": [data["estudiante"]]}).json()["created"] == 1
     assert api.post("/api/v1/node/syllabus", headers=key_a, json={"syllabi": data["catalogos"]["origen"]}).status_code == 200
     assert api.post("/api/v1/node/syllabus", headers=key_b, json={"syllabi": data["catalogos"]["destino"]}).status_code == 200
-    reglas = {"min_similarity": 0.6, "partial_similarity": 0.35, "credit_tolerance": 1, "min_grade": 3.0, "max_age_years": 10}
-    assert api.put("/api/v1/node/homologation-rules", headers=key_b, json=reglas).status_code == 200
+    assert api.put("/api/v1/node/homologation-rules", headers=key_b, json=data["reglas"]).status_code == 200
 
     # estudiantes al azar en distintos semestres: válidos, y cada uno con su plan de estudios completo (vistas y pendientes)
     alumnos = data["alumnos"]
     SyncRequest(records=alumnos)
     assert api.post("/api/v1/node/sync-records", headers=key_a, json={"records": alumnos}).status_code == 200
     semestre_de = {s["code"]: s["semester"] for s in data["catalogos"]["origen"]}
-    assert len(semestre_de) == 12 and set(semestre_de.values()) == {1, 2, 3, 4}
+    assert len(semestre_de) == 40 and set(semestre_de.values()) == set(range(1, 9))  # 8 semestres × 5 asignaturas
+    assert all(list(semestre_de.values()).count(n) == 5 for n in range(1, 9))
     por_tipo = {}
     for alumno in alumnos:
         nivel = max(semestre_de[c["code"]] for c in alumno["courses"])
         por_tipo.setdefault((nivel, alumno["academic_status"]), alumno)
-    assert set(por_tipo) == {(1, "ACTIVO"), (2, "ACTIVO"), (3, "ACTIVO"), (4, "ACTIVO"), (4, "GRADUADO")}
+        assert all(c["semester"] <= "2026-2" for c in alumno["courses"])  # ningún periodo futuro
+    assert set(por_tipo) == {(n, "ACTIVO") for n in range(1, 9)} | {(8, "GRADUADO")}
     for (nivel, estado), alumno in por_tipo.items():
         acceso = {"document_number": alumno["document_number"], "password": alumno["password"]}
         permiso = api.post("/api/v1/student/auth-token", json={**acceso, "target_node_id": destino}).json()["student_auth_token"]
         plan = api.get(f"/api/v1/federated/curriculum/{alumno['student_id']}", headers={**key_b, "X-Student-Consent-Token": permiso}).json()
-        assert plan["summary"]["plan_courses"] == 12 and sum(plan["summary"]["counts"].values()) == 12
-        assert plan["summary"]["counts"]["PENDIENTE"] == (0 if estado == "GRADUADO" else 3 * (4 - nivel)), (nivel, estado)
+        assert plan["summary"]["plan_courses"] == 40 and sum(plan["summary"]["counts"].values()) == 40
+        assert plan["summary"]["counts"]["PENDIENTE"] == (0 if estado == "GRADUADO" else 5 * (8 - nivel)), (nivel, estado)
+        assert plan["summary"]["plan_semesters"] == 8 and plan["program"] == "Ingeniería en Telemática"
+        assert plan["faculty"] and plan["origin_node_name"].startswith("DEMO-abcde")
         assert [c["plan_semester"] for c in plan["courses"]] == sorted(c["plan_semester"] for c in plan["courses"])
 
     credenciales = {"document_number": "8123456789", "password": "Demo-abcde-2026"}
@@ -175,8 +179,10 @@ def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(a
     caido = api.get("/api/v1/federated/academic-history/91234567890", headers={**headers, "X-Simulate-Down": "true"})
     assert caido.status_code == 200 and caido.headers["x-data-source"] == "Replica"
 
-    sugerencias = {s["code"]: s["decision"] for s in api.get("/api/v1/federated/homologation/91234567890", headers=headers).json()["suggestions"]}
-    assert sugerencias == {"DEM-101": "SUGERIDA_TOTAL", "DEM-102": "NO_SUGERIDA"}
+    homologacion = api.get("/api/v1/federated/homologation/91234567890", headers=headers).json()
+    aprobadas = {c["code"] for c in data["estudiante"]["courses"] if c["grade"] is not None and c["grade"] >= 3.0}
+    assert {s["code"] for s in homologacion["suggestions"]} == aprobadas  # una sugerencia por asignatura aprobada
+    assert homologacion["summary"]["SUGERIDA_TOTAL"] > 0  # Telemática (UD) y Sistemas (UN) comparten asignaturas
     assert api.get("/api/v1/federated/syllabus/91234567890", headers=headers).status_code == 200
 
     limitado = api.post("/api/v1/student/auth-token", json={**credenciales, "target_node_id": destino, "scopes": ["historial"]}).json()
@@ -195,3 +201,17 @@ def test_los_datos_de_la_demostracion_son_validos_y_el_flujo_completo_funciona(a
     assert api.get("/api/v1/federated/academic-history/91234567890", headers=headers).status_code == 403
     logs = api.get("/api/v1/audit/logs?limit=50", headers=key_b).json()
     assert logs["total"] >= 4 and {"SUCCESS", "DENIED"} <= {entry["outcome"] for entry in logs["logs"]}
+
+
+def test_el_catalogo_de_ejemplo_es_el_de_los_datos_de_prueba_y_es_valido():
+    """catalogo_ejemplo.js es un plan real de 8 semestres; si cambian los datos de prueba hay que regenerarlo."""
+    from scripts.exportar_catalogo_ejemplo import contenido, texto
+
+    assert (STATIC_DIR / "catalogo_ejemplo.js").read_text(encoding="utf-8") == texto(), "ejecute python scripts/exportar_catalogo_ejemplo.py"
+    datos = contenido()
+    for rol in ("origen", "destino"):
+        for item in datos[rol]["syllabi"]:
+            Syllabus(**item)
+        vigentes = {s["code"] for s in datos[rol]["syllabi"] if s["valid_until"] is None}
+        assert len(vigentes) == 40 and datos[rol]["universidad"] and datos[rol]["facultad"]
+    assert len(datos["origen"]["syllabi"]) <= 100 and len(datos["destino"]["syllabi"]) <= 100  # caben en una sola publicación

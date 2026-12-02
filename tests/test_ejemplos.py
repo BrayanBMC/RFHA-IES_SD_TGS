@@ -28,8 +28,9 @@ def test_cada_modulo_tiene_su_boton_cargar_ejemplo_valido():
 @pytest.mark.parametrize("path,file", sorted(MODULOS.items()))
 def test_la_pagina_carga_los_datos_y_el_ejemplo(path, file, api):
     html = (STATIC_DIR / file).read_text(encoding="utf-8")
-    datos, ejemplo = "/exposicion/static/datos.js", "/exposicion/static/ejemplo.js"
-    assert datos in html and ejemplo in html and html.index(datos) < html.index(ejemplo)
+    catalogo, datos, ejemplo = "/exposicion/static/catalogo_ejemplo.js", "/exposicion/static/datos.js", "/exposicion/static/ejemplo.js"
+    assert catalogo in html and datos in html and ejemplo in html
+    assert html.index(catalogo) < html.index(datos) < html.index(ejemplo)
     assert api.get(path).status_code == 200
 
 
@@ -91,6 +92,8 @@ def test_el_termino_del_proyecto_siempre_se_escribe_syllabus():
     erroneos = []
     for carpeta in ("src", "docs", "tests", "scripts"):
         for archivo in (ROOT / carpeta).rglob("*"):
+            if archivo.name == "GLOSARIO_TERMINOS.md":  # el glosario cita las formas que no se deben usar
+                continue
             if archivo.suffix in {".py", ".md", ".js", ".html", ".json", ".ps1", ".yaml"} and archivo != Path(__file__) and "__pycache__" not in archivo.parts:
                 if otras_escrituras.search(archivo.read_text(encoding="utf-8", errors="ignore")):
                     erroneos.append(str(archivo.relative_to(ROOT)))

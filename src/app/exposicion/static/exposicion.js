@@ -88,6 +88,17 @@ function chk(call, status, texto = "") {
 const fin = (eventos, obtenido, conclusion) => ({ ok: eventos.every((e) => e.ok), eventos, obtenido, conclusion });
 
 const estudiante = () => estudianteDemo(S.student);
+const formatoNota = (n) => Number(n).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+// Duración con coma decimal y espacio de no separación antes de la unidad («0,3 s» no se parte en dos líneas).
+const segundos = (ms) => `${(ms / 1000).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0s`;
+// Fecha en hora de Bogotá: dd/mm/aaaa y hora de 12 horas (igual que formatDate de /static/common.js).
+const formatoFecha = (iso) => {
+  const fecha = new Date(iso);
+  const dia = fecha.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Bogota" });
+  const hora = fecha.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/Bogota" });
+  return `${dia}, ${hora}`;
+};
+const DECISION = { SUGERIDA_TOTAL: "reconocimiento total", SUGERIDA_PARCIAL: "reconocimiento parcial", NO_SUGERIDA: "no sugerida", SIN_SYLLABUS: "sin syllabus" };
 
 
 const credenciales = () => ({ document_number: S.student.doc, password: S.student.pwd });
@@ -167,16 +178,20 @@ RUNNERS.syllabus = async () => {
   const { origen: catalogoA, destino: catalogoB } = catalogos();
   const publicaA = await api("POST", "/api/v1/node/syllabus", { headers: claveNodo(S.a), body: { syllabi: catalogoA } });
   const publicaB = await api("POST", "/api/v1/node/syllabus", { headers: claveNodo(S.b), body: { syllabi: catalogoB } });
-  const reglas = await api("PUT", "/api/v1/node/homologation-rules", { headers: claveNodo(S.b), body: { min_similarity: 0.6, partial_similarity: 0.35, credit_tolerance: 1, min_grade: 3.0, max_age_years: 10 } });
+  const r = reglasDestino();
+  const reglas = await api("PUT", "/api/v1/node/homologation-rules", { headers: claveNodo(S.b), body: r });
   const catalogo = await api("GET", "/api/v1/node/syllabus", { headers: claveNodo(S.a) });
-  const publico = await api("GET", `/api/v1/syllabus/${S.a.id}/DEM-101`);
+  const primera = planVigente(catalogoA)[0].code;
+  const publico = await api("GET", `/api/v1/syllabus/${S.a.id}/${primera}`);
+  const plan = planVigente(catalogoA);
   const eventos = [
-    chk(publicaA, 200, `origen publicó ${publicaA.data.created} syllabus`), chk(publicaB, 200, `destino publicó ${publicaB.data.created} syllabus`),
-    chk(reglas, 200, "destino fijó sus reglas de homologación (60 % total, 35 % parcial)"),
+    chk(publicaA, 200, `origen publicó ${publicaA.data.received} syllabus de ${programaOrigen()} (${plan.length} asignaturas en ${Math.max(...plan.map((s) => s.semester))} semestres)`),
+    chk(publicaB, 200, `destino publicó ${publicaB.data.received} syllabus de ${CATALOGO_EJEMPLO.destino.programa}`),
+    chk(reglas, 200, `destino fijó sus reglas de homologación (${Math.round(r.min_similarity * 100)} % para reconocimiento total, nota mínima ${formatoNota(r.min_grade)})`),
     chk(catalogo, 200, `catálogo propio del origen: ${catalogo.data.count} syllabus`),
-    chk(publico, 200, `syllabus público DEM-101, versión ${publico.data.version}`),
+    chk(publico, 200, `syllabus público ${primera}, versión ${publico.data.version}`),
   ];
-  return fin(eventos, `${publicaA.data.created + publicaB.data.created} syllabus publicados y syllabus público «${publico.data.name}» versión ${publico.data.version}`,
+  return fin(eventos, `${publicaA.data.received + publicaB.data.received} syllabus publicados y syllabus público «${publico.data.name}» versión ${publico.data.version}`,
     "Cada universidad publicó su propio catálogo y la de destino definió sus reglas. El syllabus público se puede leer sin autenticación porque no contiene datos de estudiantes.");
 };
 
@@ -185,8 +200,8 @@ RUNNERS.consentimiento = async () => {
   S.token = call.data.student_auth_token;
   S.jti = call.data.jti;
   S.revocado = false;
-  return fin([chk(call, 201, `token para ${S.b.id}, vence ${call.data.expires_at}`)],
-    `Token JWT emitido para la universidad destino, válido hasta ${call.data.expires_at}`,
+  return fin([chk(call, 201, `token para ${S.b.id}, vence el ${call.data.expires_at ? formatoFecha(call.data.expires_at) : "—"}`)],
+    `Token JWT emitido para la universidad destino, válido hasta el ${call.data.expires_at ? formatoFecha(call.data.expires_at) : "—"} (hora de Bogotá)`,
     `${S.student.name} se identificó y autorizó solo a ${S.b.name}. El token viaja firmado; si alguien lo modifica, la firma deja de coincidir. Los datos pasan solos al siguiente paso.`);
 };
 
@@ -205,16 +220,16 @@ RUNNERS.consulta = async () => {
   const resumen = plan.data.summary || { counts: {}, plan_courses: 0, progress_percent: 0 };
   const cursos = (call.data.data && call.data.data.courses) || [];
   const eventos = [
-    chk(call, 200, `historial de ${call.data.data ? call.data.data.full_name : "—"}: ${cursos.length} materias cursadas`),
+    chk(call, 200, `historial de ${call.data.data ? `${call.data.data.full_name}, ${call.data.data.program}` : "—"}: ${cursos.length} asignaturas cursadas`),
     {
-      ...chk(plan, 200, `plan de estudios completo: ${resumen.plan_courses} materias, ${resumen.counts.APROBADA} aprobadas, ${resumen.counts.EN_CURSO} en curso, ${resumen.counts.PENDIENTE} pendientes (avance ${resumen.progress_percent} %)`),
+      ...chk(plan, 200, `plan de estudios completo: ${resumen.plan_courses} asignaturas, ${resumen.counts.APROBADA} aprobadas, ${resumen.counts.EN_CURSO} en curso, ${resumen.counts.PENDIENTE} pendientes (avance ${formatoNota(resumen.progress_percent)} %)`),
       ok: plan.status === 200 && resumen.counts.PENDIENTE > 0,
     },
     { texto: `Encabezado X-Data-Source = ${call.source}`, ok: call.source === "Primary", ms: null },
     ...(await eventosDeBitacora()),
   ];
-  return fin(eventos, `HTTP ${call.status}, fuente ${call.source}, promedio ${call.data.data ? call.data.data.gpa : "—"}; plan: ${resumen.counts.APROBADA} aprobadas y ${resumen.counts.PENDIENTE} pendientes`,
-    `La universidad destino obtuvo el historial sin tocar la base del origen. Respondió el nodo ${call.source === "Primary" ? "primario" : "de réplica"}, con el promedio y los créditos ya calculados y la firma digital verificada. Además recibió el plan de estudios completo: las materias que ya vio y las ${resumen.counts.PENDIENTE} que le faltan.`);
+  return fin(eventos, `HTTP ${call.status}, fuente ${call.source}, promedio ${call.data.data ? formatoNota(call.data.data.gpa) : "—"}; plan: ${resumen.counts.APROBADA} aprobadas y ${resumen.counts.PENDIENTE} pendientes`,
+    `La universidad destino obtuvo el historial sin tocar la base del origen. Respondió el nodo ${call.source === "Primary" ? "primario" : "de réplica"}, con el promedio y los créditos ya calculados y la firma digital verificada. Además recibió el plan de estudios completo: las asignaturas que ya vio y las ${resumen.counts.PENDIENTE} que le faltan.`);
 };
 
 RUNNERS.bloqueos = async () => {
@@ -236,17 +251,16 @@ RUNNERS.homologacion = async () => {
   const syllabus = await api("GET", `/api/v1/federated/syllabus/${S.student.id}`, { headers: conToken(S.b) });
   const homologacion = await api("GET", `/api/v1/federated/homologation/${S.student.id}`, { headers: conToken(S.b) });
   const sugerencias = homologacion.data.suggestions || [];
-  const calculo = sugerencias.find((s) => s.code === "DEM-101");
+  const resumen = homologacion.data.summary || {};
   const eventos = [
-    chk(syllabus, 200, `${(syllabus.data.courses || []).length} materias aprobadas con su syllabus y versión`),
+    chk(syllabus, 200, `${(syllabus.data.courses || []).length} asignaturas aprobadas con su syllabus y versión`),
     chk(homologacion, 200, `${sugerencias.length} sugerencias frente al catálogo del destino`),
-    ...sugerencias.map((s) => ({ texto: `${s.name}: ${s.decision} (${Math.round(s.similarity * 100)} % de coincidencia${s.match ? " con " + s.match.name : ""})`, ok: true, ms: null })),
-    { texto: "Cálculo Diferencial debe salir como reconocimiento total", ok: Boolean(calculo) && calculo.decision === "SUGERIDA_TOTAL", ms: null },
+    ...sugerencias.map((s) => ({ texto: `${s.name}: ${DECISION[s.decision] || s.decision} (${Math.round(s.similarity * 100)} % de coincidencia${s.match ? " con " + s.match.name : ""})`, ok: true, ms: null })),
+    { texto: "Al menos una asignatura con reconocimiento total", ok: (resumen.SUGERIDA_TOTAL || 0) > 0, ms: null },
     ...(await eventosDeBitacora()),
   ];
-  const resumen = homologacion.data.summary || {};
   return fin(eventos, `${resumen.SUGERIDA_TOTAL ?? 0} total, ${resumen.SUGERIDA_PARCIAL ?? 0} parcial, ${resumen.NO_SUGERIDA ?? 0} no sugeridas; ${resumen.credits_suggested_total ?? 0} créditos reconocibles`,
-    "La universidad destino comparó los contenidos de cada materia aprobada con su propio catálogo y aplicó sus propias reglas. Es una sugerencia automática; la decisión final la toma una persona.");
+    "La universidad destino comparó los contenidos de cada asignatura aprobada con su propio catálogo y aplicó sus propias reglas. Es una sugerencia automática; la decisión final la toma una persona.");
 };
 
 RUNNERS.alcance = async () => {
@@ -315,7 +329,7 @@ function pintarLista() {
   lista.replaceChildren();
   visibles().forEach((p, i) => {
     const boton = el("button", { type: "button" }, el("span", { class: "estado" }, ICONOS[estado[p.id] || "pendiente"]),
-      el("span", {}, `${i + 1}. ${p.titulo}${tiempos[p.id] ? ` · ${(tiempos[p.id] / 1000).toFixed(1)} s` : ""}`));
+      el("span", {}, `${i + 1}. ${p.titulo}${tiempos[p.id] ? ` · ${segundos(tiempos[p.id])}` : ""}`));
     if (i === actual) boton.setAttribute("aria-current", "step");
     boton.addEventListener("click", () => irA(i));
     lista.append(el("li", {}, boton));
@@ -328,7 +342,7 @@ function pintarLista() {
 function pintarPaso() {
   const p = pasoActual();
   if (!p) return;
-  $("numero").textContent = `Paso ${actual + 1} de ${visibles().length} · ${p.ruta === "corta" ? "ruta corta" : "solo ruta completa"} · ${p.tiempo} s`;
+  $("numero").textContent = `Paso ${actual + 1} de ${visibles().length} · ${p.ruta === "corta" ? "en las dos rutas" : "solo en la ruta completa"} · ${p.tiempo}\u00a0s`;
   $("titulo").textContent = p.titulo;
   ["hacer", "problema", "esperado", "demuestra", "notas", "recorte"].forEach((campo) => ($(campo).textContent = p[campo]));
   $("dentro-fijo").textContent = p.dentro;
@@ -352,7 +366,7 @@ function pintarResultado(guardado) {
   linea.replaceChildren();
   $("llamadas").replaceChildren();
   if (!guardado) {
-    linea.append(el("li", { class: "vacio" }, "Pulsa «Ejecutar paso» para ver los eventos reales."));
+    linea.append(el("li", { class: "vacio" }, "Pulse «Ejecutar paso» para ver los eventos reales."));
     $("llamadas").append(el("p", { class: "vacio" }, "Aquí aparecerán las llamadas HTTP reales de cada paso."));
     return;
   }
@@ -433,7 +447,7 @@ async function correr(p) {
   try {
     r = await RUNNERS[p.id]();
   } catch (error) {
-    r = { ok: false, obtenido: error.message, conclusion: "La llamada no obtuvo respuesta. Pulsa «Repetir» o revisa la conexión.", eventos: [{ texto: error.message, ok: false, ms: null }] };
+    r = { ok: false, obtenido: error.message, conclusion: "La llamada no obtuvo respuesta. Pulse «Repetir» o revise la conexión.", eventos: [{ texto: error.message, ok: false, ms: null }] };
   }
   estado[p.id] = r.ok ? "ok" : "mal";
   tiempos[p.id] = Math.round(performance.now() - t0);
@@ -473,7 +487,7 @@ async function ensayarTodo() {
   const t0 = performance.now();
   for (let i = 0; i < visibles().length; i++) await ejecutar(i);
   const ok = visibles().filter((p) => estado[p.id] === "ok").length;
-  $("ritmo").textContent = `Ensayo: ${ok} de ${visibles().length} correctos en ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  $("ritmo").textContent = `Ensayo: ${ok} de ${visibles().length} correctos en ${segundos(performance.now() - t0)}`;
   $("ritmo").className = `chip ${ok === visibles().length ? "ok" : "mal"}`;
 }
 

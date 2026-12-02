@@ -14,7 +14,7 @@ STOPWORDS = frozenset(
     "estas tipos aplicaciones aplicacion conceptos introduccion fundamentos principios analisis basicos basico "
     "laboratorio aplicado taller casos estudio".split()
 )
-TOPIC_WEIGHT = 0.8  # el nombre de la materia pesa lo restante
+TOPIC_WEIGHT = 0.8  # el nombre de la asignatura pesa lo restante
 MIN_WORD = 4
 
 DECISIONS = ("SUGERIDA_TOTAL", "SUGERIDA_PARCIAL", "NO_SUGERIDA", "SIN_SYLLABUS")
@@ -35,14 +35,14 @@ def syllabus_words(item: dict) -> tuple[set[str], set[str]]:
 
 
 def similarity(origin: dict, candidate: dict) -> float:
-    """0 a 1: 80 % coincidencia de temas y 20 % del nombre de la materia."""
+    """0 a 1: 80 % coincidencia de temas y 20 % del nombre de la asignatura."""
     t_a, n_a = syllabus_words(origin)
     t_b, n_b = syllabus_words(candidate)
     return round(TOPIC_WEIGHT * _jaccard(t_a, t_b) + (1 - TOPIC_WEIGHT) * _jaccard(n_a, n_b), 3)
 
 
 def best_match(origin: dict, catalog: list[dict]) -> tuple[dict | None, float]:
-    """La materia del catálogo destino más parecida (solo versiones vigentes)."""
+    """La asignatura del catálogo destino más parecida (solo versiones vigentes)."""
     best, best_score = None, 0.0
     for candidate in catalog:
         if candidate.get("valid_until") is not None:
@@ -56,14 +56,14 @@ def best_match(origin: dict, catalog: list[dict]) -> tuple[dict | None, float]:
 def evaluate(
     course: dict, origin: dict | None, catalog: list[dict], rules: HomologationRules, today_year: int | None = None
 ) -> dict:
-    """Decisión sobre UNA materia aprobada del estudiante frente al catálogo de la IES destino."""
+    """Decisión sobre UNA asignatura aprobada del estudiante frente al catálogo de la IES destino."""
     base = {
         "code": course["code"], "name": course["name"], "credits": course["credits"],
         "grade": course["grade"], "semester": course["semester"],
     }
     if origin is None:
         return {**base, "decision": "SIN_SYLLABUS", "similarity": 0.0, "match": None,
-                "reasons": ["La materia no tiene syllabus publicado: no se puede comparar."]}
+                "reasons": ["La asignatura no tiene syllabus publicado: no se puede comparar."]}
 
     year = today_year or datetime.now(timezone.utc).year
     match, score = best_match(origin, catalog)
@@ -85,7 +85,7 @@ def evaluate(
         reasons.append(f"Nota {course['grade']} (mínimo {rules.min_grade}).")
     age = year - int(course["semester"][:4])
     if age > rules.max_age_years:
-        blocking.append(f"La materia tiene {age} años; el máximo es {rules.max_age_years}.")
+        blocking.append(f"La asignatura tiene {age} años; el máximo es {rules.max_age_years}.")
     else:
         reasons.append(f"Antigüedad {age} años (máximo {rules.max_age_years}).")
 

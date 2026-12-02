@@ -325,7 +325,7 @@ def test_health_devuelve_el_commit_desplegado(api, monkeypatch):
 
 def test_la_pantalla_de_homologacion_y_el_alcance_del_portal(api):
     page = api.get("/homologacion")
-    assert page.status_code == 200 and 'lang="es"' in page.text
+    assert page.status_code == 200 and 'lang="es-CO"' in page.text
     for field in ("api-key", "student-id", "token"):
         assert f'for="{field}"' in page.text
     assert "<script>" not in page.text and " style=" not in page.text

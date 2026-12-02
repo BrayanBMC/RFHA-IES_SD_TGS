@@ -11,9 +11,9 @@ p { margin: .2rem 0 .5rem; }
 .vacio { color: var(--suave); }
 
 .barra { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; padding: .6rem 1rem; background: #0f172a; color: #fff; position: sticky; top: 0; z-index: 5; }
-.marca { color: #fff; font-weight: 700; text-decoration: none; font-size: 1.15rem; }
+.marca { color: #fff; font-weight: 700; text-decoration: none; font-size: 1.15rem; display: inline-flex; align-items: center; min-height: 2.75rem; }
 .ruta-selector { display: flex; gap: .5rem; align-items: center; margin-left: auto; }
-.ruta-selector select { font-size: 1rem; padding: .25rem .4rem; }
+.ruta-selector select { font-size: 1rem; padding: .25rem .4rem; min-height: 2.75rem; }
 .reloj { display: flex; gap: .6rem; align-items: center; }
 #cronometro { font: 700 1.6rem ui-monospace, Consolas, monospace; }
 .chip { display: inline-block; padding: .1rem .6rem; border-radius: 999px; background: #e2e8f0; color: #0f172a; font-size: .85rem; font-weight: 600; }

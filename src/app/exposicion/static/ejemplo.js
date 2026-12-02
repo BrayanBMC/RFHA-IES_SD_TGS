@@ -1,7 +1,7 @@
 "use strict";
 /* Botón «Cargar ejemplo válido» de cada módulo. Cada clic deja el módulo listo con datos que sí funcionan y elegidos al azar.
    Usa llamadas reales a la API: crea (una sola vez por pestaña) dos universidades «DEMO-…» aprobadas, un plan de estudios
-   (syllabus de 12 materias en 4 semestres) y varios estudiantes en distintos semestres; después cada clic elige uno al azar.
+   (syllabus de 12 asignaturas en 4 semestres) y varios estudiantes en distintos semestres; después cada clic elige uno al azar.
    Requiere datos.js cargado antes. */
 (function () {
   const BASE = location.origin;
@@ -46,6 +46,7 @@
     const catalogo = catalogos();
     exigir(await http("POST", "/api/v1/node/syllabus", { headers: cabecera(escena.a), body: { syllabi: catalogo.origen } }), 200, "Publicar el syllabus del origen");
     exigir(await http("POST", "/api/v1/node/syllabus", { headers: cabecera(escena.b), body: { syllabi: catalogo.destino } }), 200, "Publicar el syllabus del destino");
+    exigir(await http("PUT", "/api/v1/node/homologation-rules", { headers: cabecera(escena.b), body: reglasDestino() }), 200, "Fijar las reglas de homologación del destino");
     const registros = [estudianteDemo(escena.student), ...estudiantesAleatorios(ALUMNOS_POR_ESCENA, catalogo.origen)];
     exigir(await http("POST", "/api/v1/node/sync-records", { headers: cabecera(escena.a), body: { records: registros } }), 200, "Cargar los historiales");
     escena.alumnos = registros.map((r) => ({
@@ -67,7 +68,7 @@
   }
 
   const alumnoAlAzar = (datos, condicion = () => true) => azar(datos.alumnos.filter(condicion));
-  const describir = (alumno) => `${alumno.name} (semestre ${alumno.semestre} del plan, ${alumno.aprobadas} materias aprobadas)`;
+  const describir = (alumno) => `${alumno.name}, de ${programaOrigen()} (semestre ${alumno.semestre} de 8, ${alumno.aprobadas} asignaturas aprobadas)`;
 
   async function claveAdmin() {
     const respuesta = await http("GET", "/exposicion/api/ejemplo/clave-admin");
@@ -82,7 +83,7 @@
     campo.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  const SIN_CLAVE = "Escribe la clave de administrador (el servidor no la entregó) y continúa.";
+  const SIN_CLAVE = "Escriba la clave de administrador (el servidor no la entregó) y continúe.";
   const TIPOS = ["Andina", "del Pacífico", "Central", "del Caribe", "Politécnica", "Tecnológica", "del Oriente", "Nacional"];
 
   function universidadAlAzar() {
@@ -100,7 +101,7 @@
         poner("#name", u.nombre);
         poner("#domain", u.dominio);
         poner("#contact_email", `contacto@${u.dominio}`);
-        return `Ejemplo válido cargado: «${u.nombre}». Pulsa «Solicitar registro» para enviarlo.`;
+        return `Ejemplo válido cargado: «${u.nombre}». Pulse «Solicitar registro» para enviarlo.`;
       },
     },
     "/admin": {
@@ -118,7 +119,7 @@
         if (!clave) return `Se registraron ${pendientes.length} universidades pendientes. ${SIN_CLAVE}`;
         poner("#admin-key", clave);
         $("#btn-load").click();
-        return `Se registraron ${pendientes.length} universidades pendientes y se cargó la lista. Pulsa «Aprobar» en cualquiera para emitir su API Key.`;
+        return `Se registraron ${pendientes.length} universidades pendientes y se cargó la lista. Pulse «Aprobar» en cualquiera para emitir su API Key.`;
       },
     },
     "/panel-nodo": {
@@ -129,7 +130,7 @@
         poner("#api-key", datos.a.key);
         poner("#records-json", JSON.stringify(estudiantes, null, 2));
         const semestres = estudiantes.map(semestreAlcanzado).sort().join(", ");
-        return `Cargados la API Key de «${datos.a.name}» y 5 estudiantes nuevos al azar (semestres ${semestres}). Pulsa «Sincronizar historiales».`;
+        return `Cargados la API Key de «${datos.a.name}» y 5 estudiantes nuevos al azar (semestres ${semestres}). Pulse «Sincronizar historiales».`;
       },
     },
     "/portal-estudiante": {
@@ -142,10 +143,10 @@
         $("#login-form").requestSubmit();
         const destino = $("#target");
         for (let intento = 0; intento < 40 && ![...destino.options].some((o) => o.value === datos.b.id); intento++) await pausa(250);
-        if (![...destino.options].some((o) => o.value === datos.b.id)) return `Se cargó ${describir(alumno)}; elige la universidad destino y genera la autorización.`;
+        if (![...destino.options].some((o) => o.value === datos.b.id)) return `Se cargó ${describir(alumno)}; elija la universidad destino y genere la autorización.`;
         destino.value = datos.b.id;
         ["#scope-syllabus", "#scope-homologacion"].forEach((selector) => { $(selector).checked = true; });
-        return `Sesión iniciada con ${describir(alumno)}. La universidad destino ya está elegida: pulsa «Generar autorización».`;
+        return `Sesión iniciada con ${describir(alumno)}. La universidad destino ya está elegida: pulse «Generar autorización».`;
       },
     },
     "/consulta": {
@@ -156,7 +157,7 @@
         poner("#api-key", datos.b.key);
         poner("#student-id", alumno.id);
         poner("#token", await emitirToken(datos, alumno));
-        return `Ejemplo válido cargado: ${describir(alumno)}. Pulsa «Consultar historial»: verás sus materias vistas y las que le faltan.`;
+        return `Ejemplo válido cargado: ${describir(alumno)}. Pulse «Consultar historial»: verá sus datos, su historial por periodo, el plan de estudios completo con lo que le falta y la homologación sugerida.`;
       },
     },
     "/homologacion": {
@@ -167,7 +168,7 @@
         poner("#api-key", datos.b.key);
         poner("#student-id", alumno.id);
         poner("#token", await emitirToken(datos, alumno));
-        return `Ejemplo válido cargado: ${describir(alumno)}. Pulsa «Sugerir homologación».`;
+        return `Ejemplo válido cargado: ${describir(alumno)}. Pulse «Sugerir homologación».`;
       },
     },
     "/auditoria": {
@@ -193,7 +194,7 @@
         if (!clave) return SIN_CLAVE;
         poner("#admin-key", clave);
         poner("#report-type", azar(["general", "auditoria", "resiliencia", "nodos"]));
-        return "Ejemplo válido cargado (tipo de reporte al azar). Pulsa «Generar y Descargar Reporte PDF».";
+        return "Ejemplo válido cargado (tipo de reporte al azar). Pulse «Generar y descargar reporte PDF».";
       },
     },
   };

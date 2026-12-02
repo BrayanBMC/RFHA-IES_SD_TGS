@@ -72,7 +72,7 @@ $("#sync-form").addEventListener("submit", async (event) => {
 
   const apiKey = $("#api-key").value.trim();
   if (!apiKey) {
-    setMessage("#sync-error", "Escribe la API Key del nodo.");
+    setMessage("#sync-error", "Escriba la API Key del nodo.");
     $("#api-key").focus();
     return;
   }
@@ -80,7 +80,7 @@ $("#sync-form").addEventListener("submit", async (event) => {
   try {
     payload = JSON.parse($("#records-json").value);
   } catch {
-    setMessage("#sync-error", "El JSON no es válido. Revisa comas y comillas, o pulsa «Cargar ejemplo válido».");
+    setMessage("#sync-error", "El JSON no es válido. Revise comas y comillas, o pulse «Cargar ejemplo válido».");
     $("#records-json").focus();
     return;
   }
@@ -120,7 +120,7 @@ function groupByProgram(syllabi) {
   return programs;
 }
 
-// La versión del syllabus que regía el año en que se cursó la materia.
+// La versión del syllabus que regía el año en que se cursó la asignatura.
 function versionForYear(versions, year) {
   const inForce = versions.find((v) => v.valid_from <= year && (v.valid_until === null || year <= v.valid_until));
   return inForce || versions.reduce((a, b) => (b.version > a.version ? b : a));
@@ -173,7 +173,7 @@ function showRandomResult(students, syncData) {
     el("td", { class: "num" }, String(s.courses.length)), el("td", {}, el("code", {}, s.document_number)),
     el("td", {}, el("code", {}, s.password)), el("td", {}, el("code", {}, s.student_id)),
   )));
-  $("#random-summary").textContent = `Se crearon ${syncData.created} estudiantes nuevos en ${syncData.node_id} con materias y notas al azar.`;
+  $("#random-summary").textContent = `Se crearon ${syncData.created} estudiantes nuevos en ${syncData.node_id} con asignaturas y notas al azar.`;
   $("#random-result").hidden = false;
   $("#random-result-title").setAttribute("tabindex", "-1");
   $("#random-result-title").focus();
@@ -184,7 +184,7 @@ $("#btn-random").addEventListener("click", async () => {
   $("#random-result").hidden = true;
   const apiKey = $("#api-key").value.trim();
   if (!apiKey) {
-    setMessage("#sync-error", "Escribe la API Key del nodo.");
+    setMessage("#sync-error", "Escriba la API Key del nodo.");
     $("#api-key").focus();
     return;
   }
@@ -197,7 +197,7 @@ $("#btn-random").addEventListener("click", async () => {
   if (catalog.status !== 200 || !catalog.data.syllabi?.length) {
     setBusy(button, false, "", label);
     setMessage("#sync-error", catalog.status === 403 ? "API Key incorrecta o nodo no activo."
-      : catalog.status === 200 ? "Tu universidad aún no tiene syllabus publicados: cárgalos primero (scripts/seed_syllabus.py)."
+      : catalog.status === 200 ? "Su universidad aún no tiene syllabus publicados: cárguelos primero (scripts/seed_syllabus.py)."
       : errorText(catalog, "No se pudo leer el catálogo de syllabus."));
     return;
   }

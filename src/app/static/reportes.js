@@ -11,13 +11,13 @@ form.addEventListener("submit", async (e) => {
   const reportType = $("#report-type") ? $("#report-type").value : "general";
 
   if (!adminKey) {
-    setMessage("#error-msg", "Ingresa la clave de administrador para generar el reporte.");
+    setMessage("#error-msg", "Ingrese la clave de administrador para generar el reporte.");
     $("#admin-key").focus();
     return;
   }
 
   setMessage("#error-msg", "");
-  setBusy(btn, true, "Generando PDF…", "Generar y Descargar Reporte");
+  setBusy(btn, true, "Generando PDF…", "Generar y descargar reporte PDF");
   if (statusMsg) statusMsg.hidden = false;
 
   try {
@@ -48,7 +48,7 @@ form.addEventListener("submit", async (e) => {
     setMessage("#error-msg", err.message || "Error al generar el reporte PDF.");
     announce("Error al generar el reporte PDF.");
   } finally {
-    setBusy(btn, false, "", "Generar y Descargar Reporte");
+    setBusy(btn, false, "", "Generar y descargar reporte PDF");
     if (statusMsg) statusMsg.hidden = true;
   }
 });

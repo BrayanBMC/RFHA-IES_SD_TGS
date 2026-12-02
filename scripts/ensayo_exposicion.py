@@ -48,7 +48,7 @@ def main() -> int:
     if shutil.which("node") is None:
         print("Hace falta Node 18 o superior (https://nodejs.org).")
         return 2
-    datos = (STATIC / "datos.js").read_text(encoding="utf-8")
+    datos = (STATIC / "catalogo_ejemplo.js").read_text(encoding="utf-8") + (STATIC / "datos.js").read_text(encoding="utf-8")
     logic = datos + (STATIC / "exposicion.js").read_text(encoding="utf-8").split("// ---------------------------------------------------------------- interfaz")[0]
     driver = DRIVER % {
         "pasos": json.dumps(str(STATIC / "pasos.json")), "completa": "true" if "--completa" in sys.argv else "false", "lento": LENTO_SEGUNDOS,

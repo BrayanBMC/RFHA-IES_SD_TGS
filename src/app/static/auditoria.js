@@ -1,13 +1,9 @@
 // RFHA-IES · Bitácora de auditoría (HU-09).
-import { $, announce, api, el, errorText, setBusy } from "/static/common.js";
+import { $, announce, api, el, errorText, formatDate, setBusy } from "/static/common.js";
 
-const formatDate = (iso) => {
-  try {
-    return new Date(iso).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "medium" });
-  } catch {
-    return iso;
-  }
-};
+// Solo cambia lo que se muestra: la bitácora guarda SUCCESS, DENIED, ERROR, Primary y Replica.
+const OUTCOME_LABEL = { SUCCESS: "Aceptada", DENIED: "Rechazada", ERROR: "Error" };
+const SOURCE_LABEL = { Primary: "Nodo primario", Replica: "Réplica", None: "—" };
 
 const credType = $("#cred-type");
 const credLabel = $("#cred-label");
@@ -16,9 +12,9 @@ const credValue = $("#cred-value");
 credType.addEventListener("change", () => {
   if (credType.value === "admin") {
     credLabel.textContent = "Clave de administrador (ADMIN_KEY)";
-    credValue.placeholder = "Pega tu clave de administrador";
+    credValue.placeholder = "Pegue su clave de administrador";
   } else {
-    credLabel.textContent = "API Key de tu universidad (rfha_...)";
+    credLabel.textContent = "API Key de su universidad (rfha_...)";
     credValue.placeholder = "rfha_...";
   }
 });
@@ -36,7 +32,7 @@ $("#audit-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const cred = credValue.value.trim();
   if (!cred) {
-    showStatus(422, "Ingresa tu credencial para consultar la bitácora.");
+    showStatus(422, "Ingrese su credencial para consultar la bitácora.");
     return;
   }
 
@@ -81,12 +77,12 @@ $("#audit-form").addEventListener("submit", async (event) => {
       const outcomeBadge = el("span", {
         class: "badge",
         "data-kind": log.outcome === "SUCCESS" ? "ok" : log.outcome === "DENIED" ? "bad" : "warn",
-      }, log.outcome);
+      }, OUTCOME_LABEL[log.outcome] || log.outcome);
 
       const sourceBadge = el("span", {
         class: "badge",
         "data-kind": log.data_source === "Primary" ? "ok" : log.data_source === "Replica" ? "warn" : "neutral",
-      }, log.data_source || "None");
+      }, SOURCE_LABEL[log.data_source || "None"] || log.data_source);
 
       tbody.append(el("tr", {},
         el("td", {}, formatDate(log.timestamp)),

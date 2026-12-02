@@ -53,6 +53,6 @@ def get_audit_logs(
                 log["timestamp"].replace("Z", "+00:00")
             ) >= since_dt]
         except (ValueError, KeyError):
-            raise HTTPException(status_code=422, detail="Formato de 'since' inválido. Usa ISO-8601, ej. 2026-11-01T00:00:00Z")
+            raise HTTPException(status_code=422, detail="Formato de 'since' inválido. Use ISO-8601, ej. 2026-11-01T00:00:00Z")
 
     return AuditLogListResponse(logs=logs, total=len(logs))

@@ -167,7 +167,7 @@ def test_la_firma_sobrevive_al_viaje_por_dynamodb(monkeypatch):
 def test_la_pantalla_de_consulta_se_sirve_y_llama_a_la_api():
     client = TestClient(app)
     page = client.get("/consulta")
-    assert page.status_code == 200 and 'lang="es"' in page.text
+    assert page.status_code == 200 and 'lang="es-CO"' in page.text
     assert "script-src 'self'" in page.headers["content-security-policy"]
     assert "<script>" not in page.text and " style=" not in page.text
     for field in ("api-key", "student-id", "token"):

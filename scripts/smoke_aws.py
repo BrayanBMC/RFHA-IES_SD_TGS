@@ -94,7 +94,7 @@ def smoke_app(base: str) -> bool:
     results.append(show("Datos inválidos -> 422", s == 422, s, t))
 
     for path, text in (("/admin", b"Solicitudes de nodos"), ("/panel-nodo", b"Carga de historiales"),
-                       ("/portal-estudiante", b"Tu consentimiento")):
+                       ("/portal-estudiante", "Su autorización".encode("utf-8"))):
         s, body, h, t = call("GET", base + path)
         results.append(show(f"Pantalla {path}", s == 200 and text in body, s, t))
 
